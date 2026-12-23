@@ -1,0 +1,207 @@
+/* CoWTracker2 homepage: split-slider comparison (pairs with assets/compare.js). */
+.swc {
+  --swc-accent: var(--sw-accent, #ff5a1f);
+  --swc-ink: var(--sw-ink, #15161a);
+  --swc-ink-2: var(--sw-ink-2, #5f6368);
+  --swc-ink-3: var(--sw-ink-3, #8a8f98);
+  --swc-line: var(--sw-line, #e7e7ea);
+  --swc-radius: 14px;
+  max-width: 1120px;
+  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.swc-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--swc-radius);
+  overflow: hidden;
+  background: #1b1c20;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.07);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  isolation: isolate;
+}
+@supports not (aspect-ratio: 16 / 9) {
+  .swc-stage { height: 0; padding-top: 56.25%; }
+}
+
+.swc-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.swc-video--left { z-index: 1; will-change: clip-path; }
+.swc-stage.is-loading .swc-video { opacity: 0.88; }
+
+/* Divider and handle */
+.swc-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 0 12px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.swc-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--swc-ink);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 6px 18px rgba(0, 0, 0, 0.22);
+  cursor: grab;
+  outline: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+.swc-stage:hover .swc-handle { transform: scale(1.05); }
+.swc-stage.is-dragging .swc-handle {
+  transform: scale(1.1);
+  cursor: grabbing;
+  color: var(--swc-accent);
+}
+.swc-handle:focus-visible {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--swc-accent), 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+/* Corner labels (HTML, never burned into the video) */
+.swc-label {
+  position: absolute;
+  top: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: rgba(21, 22, 26, 0.5);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.swc-label--left { left: 14px; }
+.swc-label--right { right: 14px; color: rgba(255, 255, 255, 0.86); }
+.swc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--swc-accent);
+  box-shadow: 0 0 0 2px rgba(255, 90, 31, 0.28);
+}
+
+/* Play / pause: appears on hover or focus, stays while paused */
+.swc-play {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(21, 22, 26, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+.swc-stage:hover .swc-play,
+.swc-play:focus-visible,
+.swc.is-paused .swc-play {
+  opacity: 1;
+  transform: none;
+}
+.swc-play:hover { background: rgba(21, 22, 26, 0.72); }
+.swc-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Clip switcher */
+.swc-thumbs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+}
+.swc-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--swc-ink-3);
+  outline: none;
+}
+.swc-thumb img {
+  display: block;
+  width: 116px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 9px;
+  opacity: 0.55;
+  filter: saturate(0.85);
+  box-shadow: 0 0 0 1px var(--swc-line);
+  transition: opacity 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.swc-thumb-title {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color 0.2s ease;
+}
+.swc-thumb:hover img { opacity: 0.85; transform: translateY(-1px); }
+.swc-thumb:hover .swc-thumb-title { color: var(--swc-ink-2); }
+.swc-thumb.is-active img {
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--swc-accent);
+}
+.swc-thumb.is-active .swc-thumb-title { color: var(--swc-ink); font-weight: 600; }
+.swc-thumb:focus-visible img { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--swc-ink); }
+
+@media (max-width: 640px) {
+  .swc-stage { border-radius: 10px; }
+  .swc-label { top: 10px; font-size: 11px; padding: 5px 9px; }
+  .swc-label--left { left: 10px; }
+  .swc-label--right { right: 10px; }
+  .swc-handle { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  .swc-thumb img { width: 88px; height: 50px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swc-video, .swc-handle, .swc-play, .swc-thumb img, .swc-label { transition: none; }
+}

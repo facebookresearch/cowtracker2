@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoWTracker2: Motion-Aware Sparse Point Tracking by Warping</title>
+<link rel="stylesheet" href="assets/compare.css">
+<link rel="stylesheet" href="assets/pair.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>.cam-sub{font-size:15px;font-weight:650;margin:30px 0 12px;color:var(--ink2)}.cam-more{margin-top:24px}.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}@media (max-width:960px){.cam-grid{grid-template-columns:1fr}}.clip-grid figure.is-more{display:none}.more-row{margin-top:18px;justify-content:center}.cam-long{margin-top:44px}.kframe{border-radius:12px;overflow:hidden;background:#101016;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.08)}.kframe video{display:block;width:100%;height:auto;aspect-ratio:832/720}</style>
+<style>
+.ph{position:relative;aspect-ratio:16/9;width:100%;background:repeating-linear-gradient(45deg,#ececef 0 12px,#f4f4f6 12px 24px);
+ display:flex;align-items:center;justify-content:center;color:#8a8e96;font:600 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.ph.tall{aspect-ratio:auto;height:360px}
+.viz-sec .lede{max-width:760px}
+.viz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px;margin-top:28px}
+.viz-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1100px){.viz-grid,.viz-grid.two{grid-template-columns:1fr}}
+.viz{font:13px/1.35 var(--sans);color:var(--ink)}
+.viz h4{font:650 15px/1.3 var(--sans);margin:0 0 2px}
+.viz .sub,.viz p.sub{color:var(--ink2);font:12.5px/1.4 var(--sans);margin:0 0 12px}
+.viz .legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink2);font-size:12px;margin:0 0 10px}
+.viz .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hb{display:grid;grid-template-columns:minmax(0,46%) 1fr;align-items:center;row-gap:5px;column-gap:10px}
+.hb .lab{text-align:right;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.hb .lab.me{color:var(--ink);font-weight:650}
+.hb .lab small{color:var(--ink3);font-size:11px;margin-left:4px}
+.hb .tr{position:relative;height:16px}
+.hb .bar{position:absolute;left:0;top:1px;height:14px;border-radius:0 4px 4px 0}
+.hb .val{position:absolute;top:0;font:12px/16px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;padding-left:6px;white-space:nowrap}
+.hb .val.me{color:var(--ink);font-weight:650}
+.tag{display:inline-block;font:700 9.5px/1 var(--sans);letter-spacing:.05em;color:#fff;background:#2a78d6;border-radius:3px;padding:2px 4px;margin-left:5px;vertical-align:1px}
+.tag.k{background:#e6e6ea;color:#50545b}
+.viz .foot{color:var(--ink3);font-size:11.5px;margin-top:10px}
+.viz details{margin-top:8px;font-size:12px;color:var(--ink2)}
+.viz details table{border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.viz details td,.viz details th{padding:2px 8px 2px 0;text-align:right}
+.viz details td:first-child,.viz details th:first-child{text-align:left}
+.dp .row{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;height:30px;column-gap:10px}
+.dp .row .lab{color:var(--ink2);font-size:12.5px;text-align:right}
+.dp .row .lab.b{color:var(--ink);font-weight:650}
+.dp .trk{position:relative;height:30px;border-bottom:1px solid #eeeef1}
+.dp .trk .ln{position:absolute;top:14px;height:2px;background:#d9dade}
+.dp .dot{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px #fcfcfb}
+.dp .nm{position:absolute;top:-1px;font-size:10.5px;color:var(--ink3);white-space:nowrap;transform:translateX(-50%)}
+.dp .gain{font:650 12px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.dp .axis{display:grid;grid-template-columns:96px 1fr 44px;column-gap:10px}
+.dp .axis .tk{position:relative;height:16px;font-size:10.5px;color:var(--ink3)}
+.dp .axis .tk span{position:absolute;transform:translateX(-50%)}
+.cols{display:flex;align-items:flex-end;gap:18px;height:170px;border-bottom:1px solid #d9dade;padding:0 4px}
+.cols .g{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;position:relative}
+.cols .c{width:20px;border-radius:4px 4px 0 0;position:relative}
+.cols .c span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cols-x{display:flex;gap:18px;padding:4px 4px 0;font-size:11.5px;color:var(--ink2)}
+.cols-x div{flex:1;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:10px 26px 22px;border-left:1px solid #dcdce1}
+.tile:nth-child(4n+1){border-left:0;padding-left:0}
+.tile b.big{display:block;font-family:var(--serif);font-size:48px;line-height:1;font-weight:700;color:var(--accent)}
+.tile .what{display:block;margin-top:10px;font-size:15px;font-weight:600;color:var(--ink)}
+.tile .ctx{display:block;font-size:12px;color:var(--ink3);margin-top:2px}
+.mini{display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;row-gap:3px;align-items:center;margin-top:12px;font-size:12px;color:var(--ink2)}
+.mini .t{height:8px;border-radius:0 4px 4px 0}
+.mini .v{font-variant-numeric:tabular-nums}
+.mini .me{color:var(--ink);font-weight:650}
+.lb-tabs{display:flex;gap:6px;margin:22px 0 14px;flex-wrap:wrap}
+.lb-tabs button{font:600 13.5px/1 var(--sans);border:1px solid var(--rule);background:#fff;color:var(--ink2);border-radius:999px;padding:9px 16px;cursor:pointer}
+.lb-tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lb{display:none;overflow-x:auto}
+.lb.on{display:block}
+.lb table{border-collapse:collapse;width:100%;font:13.5px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.lb th{font-weight:600;color:var(--ink2);text-align:right;padding:8px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.lb td{text-align:right;padding:7px 10px;border-bottom:1px solid #f0f0f2;white-space:nowrap}
+.lb th:first-child,.lb td:first-child{text-align:left}
+.lb tr.me td{background:var(--accent-soft);font-weight:650}
+.lb td.best{font-weight:700}
+@media (max-width:860px){.lb th,.lb td{padding:6px 5px;font-size:12px}.lb th:first-child,.lb td:first-child{padding-left:4px}}
+.lb .sep td{color:var(--ink3);font-size:12px;padding-top:12px;border-bottom:0}
+.splash{margin:96px auto 0}
+.splash .sp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:34px 0 30px}
+@media (max-width:1000px){.splash .sp{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:30px}}
+.splash .it{padding:0 26px;border-left:1px solid var(--rule)}
+.splash .it:first-child{border-left:0;padding-left:0}
+@media (max-width:1000px){.splash .it:nth-child(3){border-left:0;padding-left:0}}
+.splash b{display:block;font-family:var(--serif);font-weight:700;font-size:76px;line-height:.95;color:var(--accent);letter-spacing:-.01em}
+.splash .k{display:block;margin-top:12px;font:650 16px/1.3 var(--sans);color:var(--ink)}
+.splash .nw{white-space:nowrap}
+.splash .c{display:block;font:12.5px/1.4 var(--sans);color:var(--ink3)}
+.splash .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 5px 0 2px;vertical-align:0}
+.s2 b small{font-size:.45em;margin-left:4px}
+.s2 .bars{display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;row-gap:4px;align-items:center;margin-top:12px;font:12px/1.3 var(--sans);color:var(--ink2)}
+.s2 .tr{height:8px;position:relative}.s2 .br{position:absolute;left:0;top:0;height:8px;border-radius:0 4px 4px 0}
+.s2 .me{color:var(--ink);font-weight:650}.s2 .v{font-variant-numeric:tabular-nums}
+.s3 b{font-size:80px}.s3 .pi{display:block;margin-top:6px;font:12.5px/1.4 var(--sans);color:var(--ink2)}
+.sp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:8px 0}
+@media (max-width:1000px){.sp4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card4.mem .mleg{display:flex;gap:12px;margin:10px 0 4px;font:12px/1.3 var(--sans);color:var(--ink2)}
+.mrow{display:grid;grid-template-columns:62px 1fr;align-items:center;column-gap:8px;margin-top:8px}
+.mrow .ml{font:600 12.5px/1.15 var(--sans);color:var(--ink)}.mrow .ml small{display:block;font-weight:400;font-size:10.5px;color:var(--ink3)}
+.mbar{position:relative;height:13px;margin:2px 0;display:flex;align-items:center;gap:6px;font:11.5px/1 var(--sans);font-variant-numeric:tabular-nums}
+.mbar .bb{display:block;height:9px;border-radius:0 4px 4px 0;flex:none}.mbar .mv{color:var(--ink2);white-space:nowrap}.mbar .mv.me{color:var(--ink);font-weight:700}
+.card4 li.effh{font-size:11px;color:var(--ink3);padding-top:2px;padding-bottom:2px}
+.card4 li.eff{grid-template-columns:1fr auto;grid-template-areas:'n x' 'v x';column-gap:8px;row-gap:2px;padding-top:6px;padding-bottom:6px}
+.card4 li.eff .en{grid-area:n}.card4 li.eff .ev{grid-area:v;font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}.card4 li.eff .ex{grid-area:x}
+.card4 li.eff .en{font:600 13px/1.2 var(--sans);color:var(--ink)}.card4 li.eff .en small{font-weight:400;font-size:11px;color:var(--ink3);margin-left:6px}
+.card4 li.eff .eo{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}.card4 li.eff .ec{color:var(--ink2);font-variant-numeric:tabular-nums}
+.card4 li.eff .ex{justify-self:end;font:650 11.5px/1 var(--sans);color:var(--ink);background:var(--accent-soft);border-radius:999px;padding:4px 7px;white-space:nowrap}
+.mbig{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px}.mbig b{font-family:var(--serif);font-size:44px;line-height:1;color:var(--accent)}
+.mbig span{font:13px/1.2 var(--sans);color:var(--ink2)}.mmore{margin-top:6px;font:12px/1.4 var(--sans);color:var(--ink2)}
+.card4{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:18px 18px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card4 .k{display:block;font:650 15px/1.3 var(--sans);color:var(--ink)}
+.card4 ol{list-style:none;margin:12px 0 0;padding:0}
+.card4 li{display:grid;grid-template-columns:18px 14px 1fr auto;align-items:center;padding:7px 8px;margin:0 -8px;border-radius:8px;font:13.5px/1.2 var(--sans);color:var(--ink2)}
+.card4 li .r{color:var(--ink3);font-size:12px}.card4 li .v{font-variant-numeric:tabular-nums}
+.card4 li.me{background:var(--accent-soft);color:var(--ink);font-weight:700}
+.card4 li.me .v{color:var(--accent);font-family:var(--serif);font-size:22px}
+.splash .vs{display:block;margin-top:4px;font:13px/1.45 var(--sans);color:var(--ink2)}
+.splash .vs i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 2px;vertical-align:0}
+</style>
+<style>
+.wbar{margin:72px auto 0}
+.wbar .wrow{display:grid;column-gap:22px;row-gap:6px}
+.wbar .whd,.wbar .wpl{min-width:0}
+.wbar .whd{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+.wbar .wsh{font:12.5px/1.3 var(--sans);color:var(--ink3);margin:0 0 5px 30px;white-space:nowrap}
+.wbar .wsh b{font:650 14px/1.3 var(--sans);color:var(--ink);margin-right:6px}
+.wbar .wsh sub{line-height:0}
+.wleg,.rleg2{display:flex;flex-wrap:wrap;gap:3px 12px;font:12px/1.3 var(--sans);color:var(--ink2)}
+.wbar .wleg{margin:0 0 4px 30px}
+.wleg span,.rleg2 span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.wleg span.me,.rleg2 span.me{color:var(--ink);font-weight:650}
+.wleg i,.rleg2 i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.wbar svg.wb{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+svg.wb .tk{fill:var(--ink3);font-size:10.5px;font-variant-numeric:tabular-nums}
+svg.wb .vo{fill:var(--s0);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+svg.wb .vm{fill:var(--ink2);font-size:10px;font-weight:600;font-variant-numeric:tabular-nums}
+svg.wb .xl{fill:var(--ink);font-size:12.5px}
+svg.wb .xm{font-weight:700}
+svg.wb .mb{fill:var(--meanband)}
+svg.wb .g{stroke:var(--grid);stroke-width:1}
+svg.wb .g0{stroke:var(--axis);stroke-width:1}
+svg.wb .b0{fill:var(--s0)}svg.wb .b1{fill:var(--s1)}svg.wb .b2{fill:var(--s2)}svg.wb .b3{fill:var(--s3)}
+.wbar .wfoot{text-align:center;color:var(--ink3);font:12px/1.45 var(--sans);margin-top:18px}
+.wbar .c0{grid-column:1}.wbar .c1{grid-column:2}.wbar .c2{grid-column:3}
+.wbar .whd{grid-row:1}.wbar .wpl{grid-row:2}
+.card4.spc{cursor:pointer;transition:box-shadow .15s,border-color .15s;display:flex;flex-direction:column}
+.card4.spc:hover,.card4.spc:focus-visible{border-color:var(--s0);outline:none;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card4.spc .rleg2{margin-top:8px}
+.spmini{flex:1;display:flex;align-items:center;justify-content:center;margin-top:0}
+svg.radar{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+.spmini svg.radar{max-width:180px}
+svg.radar .rg{fill:none;stroke:var(--grid);stroke-width:1}
+svg.radar .rg1{fill:none;stroke:var(--axis);stroke-width:1}
+svg.radar .rsep{stroke:var(--ink3);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
+svg.radar .rp0{fill:var(--s0fill);stroke:var(--s0);stroke-width:2.2;stroke-linejoin:round}
+svg.radar .rp1{fill:none;stroke:var(--s2);stroke-width:1.6;stroke-linejoin:round}
+svg.radar .rp0d{fill:var(--s0);stroke:var(--card);stroke-width:1.5}
+svg.radar .rp1d{fill:var(--s2);stroke:var(--card);stroke-width:1.5}
+svg.radar .al{fill:var(--ink)}svg.radar .an{font-weight:650}svg.radar .am{fill:var(--ink3)}
+svg.radar .av{fill:var(--s0);font-weight:700;font-variant-numeric:tabular-nums}
+svg.radar .ab{fill:var(--ink3);font-variant-numeric:tabular-nums}
+.spm{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim)}
+.spm[hidden]{display:none}
+.spm-box{position:relative;width:100%;max-width:920px;max-height:94vh;overflow:auto;background:var(--card);color:var(--ink);
+ border:1px solid var(--rule);border-radius:16px;padding:22px 24px 16px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.spm-h b{display:block;font:650 18px/1.3 var(--sans)}.spm-h span{display:block;font:13px/1.4 var(--sans);color:var(--ink3);margin:2px 0 10px}
+.spm-x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:999px;border:1px solid var(--rule);background:var(--card);
+ color:var(--ink2);font:400 22px/1 var(--sans);cursor:pointer}
+.spm-x:hover{color:var(--ink);border-color:var(--ink)}
+.spm-f{color:var(--ink3);font:12px/1.45 var(--sans);margin:6px 0 0}
+@media (max-width:640px){.spm{padding:8px}.spm-box{padding:16px 10px 12px}}
+.wbar .wrow{grid-template-columns:438fr 417fr 455fr}
+@media (max-width:1000px){.wbar .wrow{grid-template-columns:438fr 417fr}.wbar .c2{grid-column:1 / -1;max-width:53.2%}.wbar .whd.c2{grid-row:3;margin-top:24px}.wbar .wpl.c2{grid-row:4}}
+@media (max-width:640px){.wbar .wrow{grid-template-columns:1fr}.wbar .c0,.wbar .c1,.wbar .c2{grid-column:1;max-width:none}.wbar .whd.c0{grid-row:1}.wbar .wpl.c0{grid-row:2}.wbar .whd.c1{grid-row:3;margin-top:24px}.wbar .wpl.c1{grid-row:4}.wbar .whd.c2{grid-row:5}.wbar .wpl.c2{grid-row:6}}
+</style>
+<style>:root{--bstroke:none;--bsw:0;--griddash:none;--radius:18px;--shadow:0 1px 2px rgba(45,38,32,.05);--swr:50%;--head:var(--serif);--headls:-0.015em;--bg:#f6f1ea;--ink:#2d2620;--ink2:#5e544a;--ink3:#958a7e;--rule:#e4dacd;--band:#efe7dc;--card:#fbf8f3;--accent:#bf5b3c;--accent-soft:#f3e2d9;--s0:#bf5b3c;--s0fill:rgba(191,91,60,.13);--s1:#4e6a59;--s2:#8ea893;--s3:#c9d6c6;--meanband:#efe7dc;--grid:#e8dfd3;--axis:#cbbfb0;--scrim:rgba(45,38,32,.45);--viewer-bg:#efe7dc;--sw-accent:var(--accent)}
+
+body{background:var(--bg);color:var(--ink)}
+.card4,.method .card{background:var(--card);border-color:var(--rule)}
+.card4 li.me{background:var(--accent-soft)}
+.card4 li.me .v{color:var(--s0)}
+.lb-tabs button{background:var(--card);border-color:var(--rule);color:var(--ink2)}
+.lb-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.lb th{border-color:var(--rule)}.lb td{border-color:var(--grid)}
+.lb tr.me td{background:var(--accent-soft)}
+.btn{background:var(--card);border-color:var(--rule);color:var(--ink)}
+.btn:first-child{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+svg.wb .b0,svg.wb .b1,svg.wb .b2,svg.wb .b3{stroke:var(--bstroke);stroke-width:var(--bsw)}
+svg.wb .g{stroke-dasharray:var(--griddash)}
+.card4,.method .card{border-radius:var(--radius);box-shadow:var(--shadow)}
+.card4 li{border-radius:calc(var(--radius) - 6px)}
+.wleg i,.rleg2 i,.card4 .sw{border-radius:var(--swr);box-shadow:inset 0 0 0 var(--bsw) var(--bstroke)}
+h1,h2,.mbig b,.card4 li.me .v{font-family:var(--head)}
+h1,h2{letter-spacing:var(--headls)}
+.eyebrow{color:var(--accent)}
+</style>
+<style>
+.card4.spc{padding-bottom:6px}
+.spc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spc-h .rleg2{margin:0}
+.card4.spc .rleg2{margin-top:0}
+.spmini{margin:-4px -10px -4px}
+.spmini svg.radar{max-width:none;width:100%}
+svg.radar .rbgp,svg.radar .rbgc{fill:var(--card);stroke:none}
+svg.radar.v1 .rbgp{fill:#f3ece2}
+svg.radar.v2 .rbgc{fill:#f3ece2}
+svg.radar.v3 .rbgp{fill:#f3ece2}
+svg.radar .rg{fill:none;stroke:#e2d7c8;stroke-width:1}
+svg.radar .rg0{fill:var(--card);stroke:#d8ccbb;stroke-width:1}
+svg.radar .rg1{fill:none;stroke:#cdbfac;stroke-width:1.2}
+svg.radar .rsep{stroke:#b9ab98;stroke-width:1;stroke-dasharray:2 3;opacity:1}
+svg.radar .rp0{fill:rgba(191,91,60,.22);stroke:var(--s0);stroke-width:2.6;stroke-linejoin:round}
+svg.radar .rp1{fill:rgba(78,106,89,.10);stroke:var(--s1);stroke-width:1.6;stroke-linejoin:round;stroke-dasharray:none}
+svg.radar.v3 .rp0{fill:rgba(191,91,60,.16)}
+svg.radar .rp0d{fill:var(--s0);stroke:var(--card);stroke-width:1.4}
+svg.radar .rp1d{fill:var(--s1);stroke:var(--card);stroke-width:1.4}
+svg.radar .rtk{fill:#8f8376;font-family:var(--sans);font-variant-numeric:tabular-nums}
+svg.radar .rgl{fill:var(--ink2);font:600 10px var(--sans);letter-spacing:.04em;text-transform:uppercase}
+.spm-box{max-width:980px}
+.sp4 .card4:not(.spc){display:flex;flex-direction:column}
+.sp4 .card4:not(.spc) ol{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;margin-top:8px}
+svg.radar .s-ours .ln{stroke:#bf5b3c}svg.radar .s-ours .dot{fill:#bf5b3c}svg.radar .s-ours .dl{fill:#bf5b3c}svg.radar .s-pi4 .ln{stroke:#3f3b36}svg.radar .s-pi4 .dot{fill:#3f3b36}svg.radar .s-pi4 .dl{fill:#3f3b36}svg.radar .s-cow .ln{stroke:#2f6f8f}svg.radar .s-cow .dot{fill:#2f6f8f}svg.radar .s-cow .dl{fill:#2f6f8f}svg.radar .s-ct3 .ln{stroke:#8b6bb1}svg.radar .s-ct3 .dot{fill:#8b6bb1}svg.radar .s-ct3 .dl{fill:#8b6bb1}svg.radar .s-arrow .ln{stroke:#2e7d6b}svg.radar .s-arrow .dot{fill:#2e7d6b}svg.radar .s-arrow .dl{fill:#2e7d6b}svg.radar .s-stv2 .ln{stroke:#c08a2e}svg.radar .s-stv2 .dot{fill:#c08a2e}svg.radar .s-stv2 .dl{fill:#c08a2e}svg.radar .s-mega .ln{stroke:#5f7f2f}svg.radar .s-mega .dot{fill:#5f7f2f}svg.radar .s-mega .dl{fill:#5f7f2f}svg.radar .s-vggt .ln{stroke:#a14d6b}svg.radar .s-vggt .dot{fill:#a14d6b}svg.radar .s-vggt .dl{fill:#a14d6b}
+svg.r5 .ln{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg.r5 .ln.dash{stroke-dasharray:5 3}
+svg.r5 .s-ours .ln{fill:rgba(191,91,60,.16);stroke-width:2.8}
+svg.r5 .s-pi4 .ln{stroke-width:1.4}
+svg.r5:not(.big) .ln{stroke-width:1.1}svg.r5:not(.big) .s-ours .ln{stroke-width:2.2}svg.r5:not(.big) .ln.dash{stroke-dasharray:3 2}
+svg.r5 .dot{stroke:var(--card);stroke-width:1.2}
+svg.r5 .dl{font:600 11.5px var(--sans);paint-order:stroke;stroke:#fbf8f3;stroke-width:3px}
+svg.r5 .rtk.lo{font-weight:600}
+svg.r5 .ctr{fill:#b9ab98}
+svg.r5.vB path.rg,svg.r5.vB path.rg1{fill:none}
+svg.r5 .ser{transition:opacity .15s}
+svg.r5.hl .ser{opacity:.12}svg.r5.hl .ser.on{opacity:1}svg.r5.hl .ser.s-ours.on .ln{stroke-width:3.2}
+svg.r5 .ser.hide{display:none}
+.rlegg{display:flex;flex-wrap:wrap;gap:8px 26px;margin:6px 0 0}
+.rlegg .lg,.spA-l .lg{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.lgh{font:650 10.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.lgi{display:flex;gap:4px 8px;flex-wrap:wrap}
+.lg .li{display:inline-flex;align-items:center;gap:6px;font:12.5px/1.2 var(--sans);color:var(--ink2);background:none;border:1px solid transparent;
+ border-radius:999px;padding:3px 8px;cursor:pointer}
+.lg .li:hover,.lg .li.on{border-color:var(--rule);background:#f3ece2;color:var(--ink)}
+.lg .li.me{color:var(--ink);font-weight:650}
+.rlegg.chips .li{border-color:var(--rule);background:var(--card)}
+.rlegg.chips .li.off{opacity:.4;text-decoration:line-through}
+.spA{display:flex;gap:18px;align-items:center}
+.spA-c{flex:1;min-width:0}
+.spA-l{width:210px;flex:none;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--rule);padding-left:16px}
+.spA-l .lg{flex-direction:column;align-items:flex-start;gap:4px}
+.spA-l .lgi{flex-direction:column;gap:2px}
+.vts{display:flex;gap:14px;margin-top:4px}
+.vt{flex:4}.vt-3d{flex:3}.vt-pose{flex:5}
+.vth{font:650 12px/1.3 var(--sans);color:var(--ink);margin:0 0 4px}.vth span{font-weight:400;color:var(--ink3)}
+.vt table{border-collapse:collapse;width:100%;font:11.5px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.vt th,.vt td{padding:3px 4px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+.vt tr:first-child th{color:var(--ink3);font-weight:500;font-size:10.5px}
+.vt th:first-child{text-align:left;font-weight:500;color:var(--ink2)}
+.vt th i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.vt tr.me td,.vt tr.me th{color:var(--s0);font-weight:700}
+.card4.spc .rleg2{margin:6px 0 0;gap:3px 10px;font-size:11.5px}
+.card4.spc .rleg2 span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.card4.spc .rleg2 svg{display:block}
+.spm-box.sp5-A{max-width:1060px}.spm-box.sp5-C,.spm-box.sp5-D{max-width:1040px}
+svg.r5.vD path.rg,svg.r5.vD path.rg1{fill:none}
+
+.sp4 .card4:not(.spc){display:block}
+.sp4 .card4:not(.spc) ol{display:block;margin-top:12px}
+.card4.spcD{padding-bottom:8px;justify-content:flex-start}
+.card4.spcD .spc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card4.spcD .spc-hint{font:12px/1.3 var(--sans);color:var(--ink3);white-space:nowrap}
+.card4.spcD .spmini{flex:1;margin:6px -6px 0;display:flex;align-items:center}
+</style>
+<style>.method .card.mvid{background:#f6f1ea;padding:0;overflow:hidden;max-width:none;line-height:0}.method .card.mvid video{display:block;width:100%;height:auto;aspect-ratio:1600/700;background:#f6f1ea;border:0;outline:0}</style>
+<style>
+:root{--p1:#4e6a59;--p2:#76937f;--p3:#a3b9a6;--p4:#d0dccd}
+.wpl.c2 svg.wb .b1{fill:var(--p1)}.wpl.c2 svg.wb .b2{fill:var(--p2)}.wpl.c2 svg.wb .b3{fill:var(--p3)}.wpl.c2 svg.wb .b4{fill:var(--p4)}
+svg.radar .s-loop .ln{stroke:#4f62b3}svg.radar .s-loop .dot{fill:#4f62b3}svg.radar .s-loop .dl{fill:#4f62b3}
+/* five rows as high as the four rows of the cards beside it */
+.card4.c5 li{padding-top:4px;padding-bottom:4px}
+.card4.c5 li.me{padding-top:4px;padding-bottom:4px}
+/* bar charts after the splash figure of the paper: legends on one line, upright numbers in the Mean band, own axis for OA */
+.wbar .wsh,.wbar .wleg{margin-left:2px}
+.wbar .wleg{font-size:11.5px;column-gap:8px}
+.wbar .wleg span{gap:4px}
+.wbar .wfoot sub{line-height:0}
+@media (min-width:1001px){.wbar .wleg{flex-wrap:nowrap}}
+svg.wb .vr{font-size:11px;paint-order:stroke;stroke:var(--meanband);stroke-width:2.5px;stroke-linejoin:round}
+svg.wb .vm.vr{font-weight:500}
+svg.wb .th{fill:var(--ink2);font-size:11.5px;font-weight:700}
+svg.wb .xn{fill:var(--ink2)}
+svg.wb .dv{stroke:#a99a86;stroke-width:1;stroke-dasharray:2 2}
+svg.wb .ld{stroke:#d8ccbb;stroke-width:1}
+/* enlarged chart: one legend row, everything visible without scrolling, tables of equal height */
+.sp5-D .rlegg{justify-content:space-between;gap:6px 16px;margin:2px 0 6px}
+.sp5-D .rlegg .lg{flex-direction:column;align-items:flex-start;gap:3px}
+.sp5-D .rlegg .lgh{padding-left:7px}
+.sp5-D .rlegg .lgi{gap:2px}
+.sp5-D .rlegg .li{gap:5px;padding:3px 6px;font-size:12px;white-space:nowrap}
+@media (min-width:1001px){.sp5-D .rlegg,.sp5-D .rlegg .lgi{flex-wrap:nowrap}.sp5-D svg.radar.big{max-height:max(400px,calc(94vh - 350px))}}
+.sp5-D svg.r5 .dl{font-size:13px}
+.sp5-D .vth sub{line-height:0}
+.vt-2d tr:not(:first-child)>*,.vt-3d tr:not(:first-child)>*{padding-top:4px;padding-bottom:4px}
+.vt-pose tr:not(:first-child)>*{padding-top:1.6px;padding-bottom:1.6px}
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <div class="hero-text">
+    <h1>CoWTracker2</h1>
+    <p class="sub">Motion-Aware Sparse Point Tracking by Warping</p>
+    <p class="authors">Zihang Lai<sup>1,2</sup> · Tom Monnier<sup>1</sup> · Andrea Vedaldi<sup>1,2</sup></p>
+    <p class="aff"><sup>1</sup> Meta · <sup>2</sup> Visual Geometry Group, University of Oxford</p>
+    <div class="btns">
+      <a class="btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Paper</a>
+      <a class="btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 1.8h5.5L12.5 5v9.2H4z"/><path d="M9.5 1.8V5h3"/></svg>arXiv</a>
+      <a class="btn" href="https://github.com/facebookresearch/cowtracker2" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5.5 4L2 8l3.5 4M10.5 4L14 8l-3.5 4"/></svg>Code</a>
+      <a class="btn" href="https://huggingface.co/spaces/facebook/cowtracker2" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3l8 5-8 5z"/></svg>Demo</a>
+      <a class="btn" href="#bibtex"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 2.5h10v11H3z"/><path d="M5.5 6h5M5.5 9h5"/></svg>BibTeX</a>
+    </div>
+    <p class="tagline">Track any point at its exact position — and know whether it moves in 3D.</p>
+  </div>
+  <div class="hero-media">
+    <div class="frame"><video class="av" src="media/hero/supp_v6_720p.mp4" poster="media/hero/supp_v6_720p.jpg" controls autoplay muted loop playsinline></video></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="gallery"><figure><div class="frame"><video class="av" src="media/rgb/snowboard.mp4" poster="media/rgb/snowboard.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; snowboard</figcaption></figure><figure><div class="frame"><video class="av" src="media/rgb/dog-competition.mp4" poster="media/rgb/dog-competition.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; dog-competition</figcaption></figure><figure><div class="frame"><video class="av" src="media/rgb/lightspeed_0640_GDZRCK2NDF.mp4" poster="media/rgb/lightspeed_0640_GDZRCK2NDF.jpg" muted loop playsinline preload="none"></video></div><figcaption>Lightspeed &middot; 0640_GDZRCK2NDF</figcaption></figure><figure><div class="frame"><video class="av" src="media/rgb/spring_0033.mp4" poster="media/rgb/spring_0033.jpg" muted loop playsinline preload="none"></video></div><figcaption>Spring &middot; 0033</figcaption></figure></div>
+</div>
+
+<div class="wrap splash s4"><div class="sp4"><div class="card4"><span class="k">TAP-Vid δ<sub>avg</sub></span><span class="c">2D tracking, mean of 4 datasets</span><ol><li class="me"><span class="r">1</span><i class="sw" style="background:var(--s0)"></i><span class="n">CoWTracker2</span><span class="v">83.8</span></li><li class=""><span class="r">2</span><i class="sw" style="background:var(--s1)"></i><span class="n">CoWTracker</span><span class="v">81.8</span></li><li class=""><span class="r">3</span><i class="sw" style="background:var(--s2)"></i><span class="n">Pi4</span><span class="v">78.2</span></li><li class=""><span class="r">4</span><i class="sw" style="background:var(--s3)"></i><span class="n">CoTracker3</span><span class="v">77.0</span></li></ol></div><div class="card4"><span class="k">TAPVid-3D 3D-APD</span><span class="c">3D tracking, minival</span><ol><li class="me"><span class="r">1</span><i class="sw" style="background:var(--s0)"></i><span class="n">CoWTracker2 + ARROW</span><span class="v">40.6</span></li><li class=""><span class="r">2</span><i class="sw" style="background:var(--s1)"></i><span class="n">ARROW</span><span class="v">38.8</span></li><li class=""><span class="r">3</span><i class="sw" style="background:var(--s2)"></i><span class="n">Pi4</span><span class="v">34.7</span></li><li class=""><span class="r">4</span><i class="sw" style="background:var(--s3)"></i><span class="n">SpatialTrackerV2</span><span class="v">30.5</span></li></ol></div><div class="card4 c5"><span class="k">camera pose AUC@3°</span><span class="c">dynamic video, mean of 5 datasets</span><ol><li class="me"><span class="r">1</span><i class="sw" style="background:var(--s0)"></i><span class="n">CoWTracker2 + BA</span><span class="v">86.8</span></li><li class=""><span class="r">2</span><i class="sw" style="background:var(--p1)"></i><span class="n">MegaSaM</span><span class="v">77.2</span></li><li class=""><span class="r">3</span><i class="sw" style="background:var(--p2)"></i><span class="n">LoopMap</span><span class="v">74.5</span></li><li class=""><span class="r">4</span><i class="sw" style="background:var(--p3)"></i><span class="n">VGGT-Ω</span><span class="v">55.9</span></li><li class=""><span class="r">5</span><i class="sw" style="background:var(--p4)"></i><span class="n">Pi4</span><span class="v">52.4</span></li></ol></div><div class="card4 spc spcD" role="button" tabindex="0" aria-label="Enlarge the chart of all benchmarks"><div class="spc-h"><span class="k">All 12 benchmarks</span><span class="spc-hint">Click to enlarge</span></div><div class="spmini"><svg viewBox="0 0 300 196" class="radar r5 vD" role="img" xmlns="http://www.w3.org/2000/svg">
+<polygon class="tint" fill="#f2e7dc" points="150.0,98.0 151.4,16.0 157.0,16.3 162.5,17.0 168.1,18.0 173.5,19.4 178.8,21.2 184.0,23.4 189.0,25.9 193.8,28.7 198.5,31.9 202.9,35.3 207.0,39.1 210.9,43.1 214.5,47.4 217.9,52.0 220.8,56.7 223.5,61.6 225.8,66.8 227.8,72.0 229.4,77.4 230.6,82.9 231.4,88.4 231.9,94.0 232.0,99.6 231.7,105.2"/>
+<polygon class="tint" fill="#e8ede5" points="150.0,98.0 220.3,140.2 218.1,143.7 215.7,147.1 213.1,150.4 210.3,153.5 207.4,156.5 204.4,159.4 201.2,162.1 197.8,164.6 194.4,167.0 190.8,169.1 187.1,171.1 183.4,172.9 179.5,174.5 175.6,175.9 171.6,177.1 167.5,178.1 163.4,178.9 159.3,179.5 155.1,179.8 150.9,180.0 146.7,179.9 142.6,179.7 138.4,179.2 134.3,178.5"/>
+<polygon class="tint" fill="#efe8dd" points="150.0,98.0 100.7,163.5 95.3,159.1 90.2,154.1 85.6,148.8 81.5,143.1 77.9,137.1 74.8,130.7 72.3,124.2 70.3,117.4 69.0,110.5 68.2,103.5 68.0,96.5 68.4,89.4 69.5,82.5 71.1,75.6 73.3,68.9 76.1,62.5 79.4,56.3 83.3,50.4 87.6,44.8 92.4,39.7 97.6,34.9 103.2,30.7 109.1,26.9 115.4,23.7"/>
+<path class="rg" d="M150.3,81.6 A16.4,16.4 0 0 1 166.3,99.4"/>
+<path class="rg" d="M150.5,65.2 A32.8,32.8 0 0 1 182.7,100.9"/>
+<path class="rg" d="M150.8,48.8 A49.2,49.2 0 0 1 199.0,102.3"/>
+<path class="rg" d="M151.1,32.4 A65.6,65.6 0 0 1 215.3,103.8"/>
+<path class="rg1" d="M151.4,16.0 A82.0,82.0 0 0 1 231.7,105.2"/>
+<path class="rg" d="M164.1,106.4 A16.4,16.4 0 0 1 146.9,114.1"/>
+<path class="rg" d="M178.1,114.9 A32.8,32.8 0 0 1 143.7,130.2"/>
+<path class="rg" d="M192.2,123.3 A49.2,49.2 0 0 1 140.6,146.3"/>
+<path class="rg" d="M206.3,131.7 A65.6,65.6 0 0 1 137.4,162.4"/>
+<path class="rg1" d="M220.3,140.2 A82.0,82.0 0 0 1 134.3,178.5"/>
+<path class="rg" d="M140.1,111.1 A16.4,16.4 0 0 1 143.1,83.1"/>
+<path class="rg" d="M130.3,124.2 A32.8,32.8 0 0 1 136.2,68.3"/>
+<path class="rg" d="M120.4,137.3 A49.2,49.2 0 0 1 129.2,53.4"/>
+<path class="rg" d="M110.6,150.4 A65.6,65.6 0 0 1 122.3,38.5"/>
+<path class="rg1" d="M100.7,163.5 A82.0,82.0 0 0 1 115.4,23.7"/>
+<line class="rg" x1="150.0" y1="98.0" x2="167.0" y2="17.8"/>
+<line class="rg" x1="150.0" y1="98.0" x2="198.2" y2="31.7"/>
+<line class="rg" x1="150.0" y1="98.0" x2="221.0" y2="57.0"/>
+<line class="rg" x1="150.0" y1="98.0" x2="231.6" y2="89.4"/>
+<line class="rg" x1="150.0" y1="98.0" x2="210.9" y2="152.9"/>
+<line class="rg" x1="150.0" y1="98.0" x2="183.4" y2="172.9"/>
+<line class="rg" x1="150.0" y1="98.0" x2="150.0" y2="180.0"/>
+<line class="rg" x1="150.0" y1="98.0" x2="89.1" y2="152.9"/>
+<line class="rg" x1="150.0" y1="98.0" x2="72.0" y2="123.3"/>
+<line class="rg" x1="150.0" y1="98.0" x2="68.4" y2="89.4"/>
+<line class="rg" x1="150.0" y1="98.0" x2="79.0" y2="57.0"/>
+<line class="rg" x1="150.0" y1="98.0" x2="101.8" y2="31.7"/>
+<text class="rtk" x="170.0" y="14.8" font-size="8">100</text>
+<text class="rtk" x="213.9" y="149.9" font-size="8">50</text>
+<text class="rtk" x="93.1" y="160.9" font-size="8">100</text>
+<circle class="ctr" cx="150.0" cy="98.0" r="1.6"/>
+<g class="ser s-pi4" data-ser="pi4"><polygon class="ln" points="162.9,37.4 194.0,37.5 202.4,67.7 209.0,91.8 204.2,146.8 169.3,141.4 150.0,147.9 131.8,114.4 117.6,108.5 89.8,91.7 95.6,66.6 130.7,71.4"/>
+</g>
+<g class="ser s-cow" data-ser="cow"><polyline class="ln" points="163.3,35.4 194.7,36.4 209.2,63.8 209.6,91.7"/>
+</g>
+<g class="ser s-ct3" data-ser="ct3"><polyline class="ln dash" points="163.1,36.3 191.1,41.5 205.4,66.0 205.3,92.2"/>
+</g>
+<g class="ser s-arrow" data-ser="arrow"><polyline class="ln" points="201.4,144.3 173.1,149.8 150.0,162.8"/>
+</g>
+<g class="ser s-stv2" data-ser="stv2"><polyline class="ln dash" points="195.9,139.4 169.1,140.8 150.0,139.2"/>
+</g>
+<g class="ser s-mega" data-ser="mega"><polyline class="ln" points="109.5,134.4 101.7,113.7 69.0,89.5 85.4,60.7 117.4,53.2"/>
+</g>
+<g class="ser s-loop" data-ser="loop"><polyline class="ln" points="114.4,130.1 107.0,112.0 70.3,89.6 85.9,61.0 115.9,51.0"/>
+</g>
+<g class="ser s-vggt" data-ser="vggt"><polyline class="ln dash" points="115.3,129.3 116.8,108.8 80.3,90.7 109.2,74.5 132.2,73.5"/>
+</g>
+<g class="ser s-ours" data-ser="ours"><polygon class="ln" points="163.9,32.5 195.5,35.3 209.9,63.4 210.7,91.6 204.8,147.4 173.9,151.6 150.0,165.2 94.7,147.8 89.4,117.7 68.7,89.5 83.6,59.7 115.2,50.0"/>
+<circle class="dot" cx="163.9" cy="32.5" r="2.3"/>
+<circle class="dot" cx="195.5" cy="35.3" r="2.3"/>
+<circle class="dot" cx="209.9" cy="63.4" r="2.3"/>
+<circle class="dot" cx="210.7" cy="91.6" r="2.3"/>
+<circle class="dot" cx="204.8" cy="147.4" r="2.3"/>
+<circle class="dot" cx="173.9" cy="151.6" r="2.3"/>
+<circle class="dot" cx="150.0" cy="165.2" r="2.3"/>
+<circle class="dot" cx="94.7" cy="147.8" r="2.3"/>
+<circle class="dot" cx="89.4" cy="117.7" r="2.3"/>
+<circle class="dot" cx="68.7" cy="89.5" r="2.3"/>
+<circle class="dot" cx="83.6" cy="59.7" r="2.3"/>
+<circle class="dot" cx="115.2" cy="50.0" r="2.3"/>
+</g>
+<text class="rgl" x="220.6" y="37.4" text-anchor="start">2D</text>
+<text class="rgl" x="188.6" y="187.8" text-anchor="start">3D</text>
+<text class="rgl" x="55.5" y="91.1" text-anchor="end">Pose</text>
+</svg></div></div></div></div>
+<div class="wrap wbar"><div class="wrow"><div class="whd c0"><div class="wsh"><b>2D tracking</b>TAP-Vid + RoboTAP</div><div class="wleg"><span class=me><i style="background:var(--s0)"></i>CoWTracker2</span><span><i style="background:var(--s1)"></i>CoWTracker</span><span><i style="background:var(--s2)"></i>Pi4</span><span><i style="background:var(--s3)"></i>CoTracker3</span></div></div><div class="wpl c0"><svg viewBox="0 0 438 254" class="wb" role="img" xmlns="http://www.w3.org/2000/svg">
+<rect class="mb" x="259" y="12" width="176" height="234" rx="10"/>
+<line class="g0" x1="28" y1="208.0" x2="435" y2="208.0"/>
+<text x="23" y="211.5" text-anchor="end" class="tk">0</text>
+<line class="g" x1="28" y1="165.5" x2="435" y2="165.5"/>
+<text x="23" y="169.0" text-anchor="end" class="tk">25</text>
+<line class="g" x1="28" y1="123.0" x2="435" y2="123.0"/>
+<text x="23" y="126.5" text-anchor="end" class="tk">50</text>
+<line class="g" x1="28" y1="80.5" x2="435" y2="80.5"/>
+<text x="23" y="84.0" text-anchor="end" class="tk">75</text>
+<line class="g" x1="28" y1="38.0" x2="435" y2="38.0"/>
+<text x="23" y="41.5" text-anchor="end" class="tk">100</text>
+<path class="b0" d="M35.5,208.0V52.3Q35.5,47.3 40.5,47.3H40.5Q45.5,47.3 45.5,52.3V208.0Z"><title>CoWTracker2 · RGB-S: 94.5</title></path>
+<path class="b1" d="M47.5,208.0V55.2Q47.5,50.2 52.5,50.2H52.5Q57.5,50.2 57.5,55.2V208.0Z"><title>CoWTracker · RGB-S: 92.8</title></path>
+<path class="b2" d="M59.5,208.0V58.0Q59.5,53.0 64.5,53.0H64.5Q69.5,53.0 69.5,58.0V208.0Z"><title>Pi4 · RGB-S: 91.2</title></path>
+<path class="b3" d="M71.5,208.0V68.2Q71.5,63.2 76.5,63.2H76.5Q81.5,63.2 81.5,68.2V208.0Z"><title>CoTracker3 · RGB-S: 85.2</title></path>
+<line class="ld" x1="58.5" y1="211" x2="58.5" y2="228"/>
+<path class="b0" d="M92.5,208.0V69.5Q92.5,64.5 97.5,64.5H97.5Q102.5,64.5 102.5,69.5V208.0Z"><title>CoWTracker2 · RoboTAP: 84.4</title></path>
+<path class="b1" d="M104.5,208.0V71.2Q104.5,66.2 109.5,66.2H109.5Q114.5,66.2 114.5,71.2V208.0Z"><title>CoWTracker · RoboTAP: 83.4</title></path>
+<path class="b2" d="M116.5,208.0V87.5Q116.5,82.5 121.5,82.5H121.5Q126.5,82.5 126.5,87.5V208.0Z"><title>Pi4 · RoboTAP: 73.8</title></path>
+<path class="b3" d="M128.5,208.0V80.4Q128.5,75.4 133.5,75.4H133.5Q138.5,75.4 138.5,80.4V208.0Z"><title>CoTracker3 · RoboTAP: 78.0</title></path>
+<path class="b0" d="M149.5,208.0V74.1Q149.5,69.1 154.5,69.1H154.5Q159.5,69.1 159.5,74.1V208.0Z"><title>CoWTracker2 · DAVIS: 81.7</title></path>
+<path class="b1" d="M161.5,208.0V80.4Q161.5,75.4 166.5,75.4H166.5Q171.5,75.4 171.5,80.4V208.0Z"><title>CoWTracker · DAVIS: 78.0</title></path>
+<path class="b2" d="M173.5,208.0V84.7Q173.5,79.7 178.5,79.7H178.5Q183.5,79.7 183.5,84.7V208.0Z"><title>Pi4 · DAVIS: 75.5</title></path>
+<path class="b3" d="M185.5,208.0V82.3Q185.5,77.3 190.5,77.3H190.5Q195.5,77.3 195.5,82.3V208.0Z"><title>CoTracker3 · DAVIS: 76.9</title></path>
+<line class="ld" x1="172.5" y1="211" x2="172.5" y2="228"/>
+<path class="b0" d="M206.5,208.0V86.5Q206.5,81.5 211.5,81.5H211.5Q216.5,81.5 216.5,86.5V208.0Z"><title>CoWTracker2 · Kinetics: 74.4</title></path>
+<path class="b1" d="M218.5,208.0V88.7Q218.5,83.7 223.5,83.7H223.5Q228.5,83.7 228.5,88.7V208.0Z"><title>CoWTracker · Kinetics: 73.1</title></path>
+<path class="b2" d="M230.5,208.0V90.1Q230.5,85.1 235.5,85.1H235.5Q240.5,85.1 240.5,90.1V208.0Z"><title>Pi4 · Kinetics: 72.3</title></path>
+<path class="b3" d="M242.5,208.0V97.7Q242.5,92.7 247.5,92.7H247.5Q252.5,92.7 252.5,97.7V208.0Z"><title>CoTracker3 · Kinetics: 67.8</title></path>
+<path class="b0" d="M268.0,208.0V70.5Q268.0,65.5 273.0,65.5H273.0Q278.0,65.5 278.0,70.5V208.0Z"><title>CoWTracker2 · Mean δavg: 83.8</title></path>
+<path class="b1" d="M280.0,208.0V73.9Q280.0,68.9 285.0,68.9H285.0Q290.0,68.9 290.0,73.9V208.0Z"><title>CoWTracker · Mean δavg: 81.8</title></path>
+<path class="b2" d="M292.0,208.0V80.1Q292.0,75.1 297.0,75.1H297.0Q302.0,75.1 302.0,80.1V208.0Z"><title>Pi4 · Mean δavg: 78.2</title></path>
+<path class="b3" d="M304.0,208.0V82.1Q304.0,77.1 309.0,77.1H309.0Q314.0,77.1 314.0,82.1V208.0Z"><title>CoTracker3 · Mean δavg: 77.0</title></path>
+<path class="b0" d="M324.0,208.0V88.4Q324.0,83.4 329.0,83.4H329.0Q334.0,83.4 334.0,88.4V208.0Z"><title>CoWTracker2 · Mean AJ: 73.3</title></path>
+<path class="b1" d="M336.0,208.0V91.8Q336.0,86.8 341.0,86.8H341.0Q346.0,86.8 346.0,91.8V208.0Z"><title>CoWTracker · Mean AJ: 71.3</title></path>
+<path class="b2" d="M348.0,208.0V102.5Q348.0,97.5 353.0,97.5H353.0Q358.0,97.5 358.0,102.5V208.0Z"><title>Pi4 · Mean AJ: 65.0</title></path>
+<path class="b3" d="M360.0,208.0V103.3Q360.0,98.3 365.0,98.3H365.0Q370.0,98.3 370.0,103.3V208.0Z"><title>CoTracker3 · Mean AJ: 64.5</title></path>
+<path class="b0" d="M380.0,208.0V52.7Q380.0,47.7 385.0,47.7H385.0Q390.0,47.7 390.0,52.7V208.0Z"><title>CoWTracker2 · Mean OA: 94.3</title></path>
+<path class="b1" d="M392.0,208.0V54.4Q392.0,49.4 397.0,49.4H397.0Q402.0,49.4 402.0,54.4V208.0Z"><title>CoWTracker · Mean OA: 93.3</title></path>
+<path class="b2" d="M404.0,208.0V57.6Q404.0,52.6 409.0,52.6H409.0Q414.0,52.6 414.0,57.6V208.0Z"><title>Pi4 · Mean OA: 91.4</title></path>
+<path class="b3" d="M416.0,208.0V59.8Q416.0,54.8 421.0,54.8H421.0Q426.0,54.8 426.0,59.8V208.0Z"><title>CoTracker3 · Mean OA: 90.1</title></path>
+<text x="40.5" y="42.3" text-anchor="middle" class="vo">94.5</text>
+<text x="58.5" y="240" text-anchor="middle" class="xl">RGB-S</text>
+<text x="97.5" y="59.5" text-anchor="middle" class="vo">84.4</text>
+<text x="115.5" y="225" text-anchor="middle" class="xl">RoboTAP</text>
+<text x="154.5" y="64.1" text-anchor="middle" class="vo">81.7</text>
+<text x="172.5" y="240" text-anchor="middle" class="xl">DAVIS</text>
+<text x="211.5" y="76.5" text-anchor="middle" class="vo">74.4</text>
+<text x="229.5" y="225" text-anchor="middle" class="xl">Kinetics</text>
+<text transform="translate(277.1,61.5) rotate(-90)" class="vo vr">83.8</text>
+<text transform="translate(288.8,64.9) rotate(-90)" class="vm vr">81.8</text>
+<text transform="translate(300.8,71.1) rotate(-90)" class="vm vr">78.2</text>
+<text transform="translate(312.8,73.1) rotate(-90)" class="vm vr">77.0</text>
+<text x="291.0" y="225" text-anchor="middle" class="xl xm">δ<tspan dy="3" font-size="72%">avg</tspan></text>
+<text transform="translate(333.1,79.4) rotate(-90)" class="vo vr">73.3</text>
+<text transform="translate(344.8,82.8) rotate(-90)" class="vm vr">71.3</text>
+<text transform="translate(356.8,93.5) rotate(-90)" class="vm vr">65.0</text>
+<text transform="translate(368.8,94.3) rotate(-90)" class="vm vr">64.5</text>
+<text x="347.0" y="225" text-anchor="middle" class="xl xm">AJ</text>
+<text transform="translate(389.1,43.7) rotate(-90)" class="vo vr">94.3</text>
+<text transform="translate(400.8,45.4) rotate(-90)" class="vm vr">93.3</text>
+<text transform="translate(412.8,48.6) rotate(-90)" class="vm vr">91.4</text>
+<text transform="translate(424.8,50.8) rotate(-90)" class="vm vr">90.1</text>
+<text x="403.0" y="225" text-anchor="middle" class="xl xm">OA</text>
+<text x="347.0" y="240" text-anchor="middle" class="xl xn">Mean</text>
+</svg></div><div class="whd c1"><div class="wsh"><b>3D tracking</b>TAPVid-3D</div><div class="wleg"><span class=me><i style="background:var(--s0)"></i>CoWTracker2+ARROW</span><span><i style="background:var(--s1)"></i>ARROW</span><span><i style="background:var(--s2)"></i>Pi4</span><span><i style="background:var(--s3)"></i>SpatialTrackerV2</span></div></div><div class="wpl c1"><svg viewBox="0 0 417 254" class="wb" role="img" xmlns="http://www.w3.org/2000/svg">
+<rect class="mb" x="211" y="12" width="176" height="234" rx="10"/>
+<line class="g0" x1="28" y1="208.0" x2="387" y2="208.0"/>
+<text x="23" y="211.5" text-anchor="end" class="tk">0</text>
+<text x="393" y="211.5" class="tk tr">0</text>
+<line class="g" x1="28" y1="174.0" x2="387" y2="174.0"/>
+<text x="23" y="177.5" text-anchor="end" class="tk">10</text>
+<text x="393" y="177.5" class="tk tr">20</text>
+<line class="g" x1="28" y1="140.0" x2="387" y2="140.0"/>
+<text x="23" y="143.5" text-anchor="end" class="tk">20</text>
+<text x="393" y="143.5" class="tk tr">40</text>
+<line class="g" x1="28" y1="106.0" x2="387" y2="106.0"/>
+<text x="23" y="109.5" text-anchor="end" class="tk">30</text>
+<text x="393" y="109.5" class="tk tr">60</text>
+<line class="g" x1="28" y1="72.0" x2="387" y2="72.0"/>
+<text x="23" y="75.5" text-anchor="end" class="tk">40</text>
+<text x="393" y="75.5" class="tk tr">80</text>
+<line class="g" x1="28" y1="38.0" x2="387" y2="38.0"/>
+<text x="23" y="41.5" text-anchor="end" class="tk">50</text>
+<text x="393" y="41.5" class="tk tr">100</text>
+<text x="393" y="26" class="tk th">OA</text>
+<line class="dv" x1="327" y1="22" x2="327" y2="208"/>
+<path class="b0" d="M36.5,208.0V60.0Q36.5,55.0 41.5,55.0H41.5Q46.5,55.0 46.5,60.0V208.0Z"><title>CoWTracker2 + ARROW · ADT: 45.0</title></path>
+<path class="b1" d="M48.5,208.0V69.5Q48.5,64.5 53.5,64.5H53.5Q58.5,64.5 58.5,69.5V208.0Z"><title>ARROW · ADT: 42.2</title></path>
+<path class="b2" d="M60.5,208.0V61.7Q60.5,56.7 65.5,56.7H65.5Q70.5,56.7 70.5,61.7V208.0Z"><title>Pi4 · ADT: 44.5</title></path>
+<path class="b3" d="M72.5,208.0V84.8Q72.5,79.8 77.5,79.8H77.5Q82.5,79.8 82.5,84.8V208.0Z"><title>SpatialTrackerV2 · ADT: 37.7</title></path>
+<path class="b0" d="M95.5,208.0V73.6Q95.5,68.6 100.5,68.6H100.5Q105.5,68.6 105.5,73.6V208.0Z"><title>CoWTracker2 + ARROW · Panoptic: 41.0</title></path>
+<path class="b1" d="M107.5,208.0V78.7Q107.5,73.7 112.5,73.7H112.5Q117.5,73.7 117.5,78.7V208.0Z"><title>ARROW · Panoptic: 39.5</title></path>
+<path class="b2" d="M119.5,208.0V109.6Q119.5,104.6 124.5,104.6H124.5Q129.5,104.6 129.5,109.6V208.0Z"><title>Pi4 · Panoptic: 30.4</title></path>
+<path class="b3" d="M131.5,208.0V127.7Q131.5,122.7 136.5,122.7H136.5Q141.5,122.7 141.5,127.7V208.0Z"><title>SpatialTrackerV2 · Panoptic: 25.1</title></path>
+<line class="ld" x1="118.5" y1="211" x2="118.5" y2="228"/>
+<path class="b0" d="M154.5,208.0V91.3Q154.5,86.3 159.5,86.3H159.5Q164.5,86.3 164.5,91.3V208.0Z"><title>CoWTracker2 + ARROW · DriveTrack: 35.8</title></path>
+<path class="b1" d="M166.5,208.0V95.4Q166.5,90.4 171.5,90.4H171.5Q176.5,90.4 176.5,95.4V208.0Z"><title>ARROW · DriveTrack: 34.6</title></path>
+<path class="b2" d="M178.5,208.0V114.4Q178.5,109.4 183.5,109.4H183.5Q188.5,109.4 188.5,114.4V208.0Z"><title>Pi4 · DriveTrack: 29.0</title></path>
+<path class="b3" d="M190.5,208.0V115.8Q190.5,110.8 195.5,110.8H195.5Q200.5,110.8 200.5,115.8V208.0Z"><title>SpatialTrackerV2 · DriveTrack: 28.6</title></path>
+<path class="b0" d="M220.0,208.0V75.0Q220.0,70.0 225.0,70.0H225.0Q230.0,70.0 230.0,75.0V208.0Z"><title>CoWTracker2 + ARROW · Mean 3D-APD: 40.6</title></path>
+<path class="b1" d="M232.0,208.0V81.1Q232.0,76.1 237.0,76.1H237.0Q242.0,76.1 242.0,81.1V208.0Z"><title>ARROW · Mean 3D-APD: 38.8</title></path>
+<path class="b2" d="M244.0,208.0V95.0Q244.0,90.0 249.0,90.0H249.0Q254.0,90.0 254.0,95.0V208.0Z"><title>Pi4 · Mean 3D-APD: 34.7</title></path>
+<path class="b3" d="M256.0,208.0V109.3Q256.0,104.3 261.0,104.3H261.0Q266.0,104.3 266.0,109.3V208.0Z"><title>SpatialTrackerV2 · Mean 3D-APD: 30.5</title></path>
+<path class="b0" d="M276.0,208.0V110.3Q276.0,105.3 281.0,105.3H281.0Q286.0,105.3 286.0,110.3V208.0Z"><title>CoWTracker2 + ARROW · Mean AJ: 30.2</title></path>
+<path class="b1" d="M288.0,208.0V117.5Q288.0,112.5 293.0,112.5H293.0Q298.0,112.5 298.0,117.5V208.0Z"><title>ARROW · Mean AJ: 28.1</title></path>
+<path class="b2" d="M300.0,208.0V129.7Q300.0,124.7 305.0,124.7H305.0Q310.0,124.7 310.0,129.7V208.0Z"><title>Pi4 · Mean AJ: 24.5</title></path>
+<path class="b3" d="M312.0,208.0V140.2Q312.0,135.2 317.0,135.2H317.0Q322.0,135.2 322.0,140.2V208.0Z"><title>SpatialTrackerV2 · Mean AJ: 21.4</title></path>
+<path class="b0" d="M332.0,208.0V58.5Q332.0,53.5 337.0,53.5H337.0Q342.0,53.5 342.0,58.5V208.0Z"><title>CoWTracker2 + ARROW · Mean OA: 90.9</title></path>
+<path class="b1" d="M344.0,208.0V63.9Q344.0,58.9 349.0,58.9H349.0Q354.0,58.9 354.0,63.9V208.0Z"><title>ARROW · Mean OA: 87.7</title></path>
+<path class="b2" d="M356.0,208.0V61.9Q356.0,56.9 361.0,56.9H361.0Q366.0,56.9 366.0,61.9V208.0Z"><title>Pi4 · Mean OA: 88.9</title></path>
+<path class="b3" d="M368.0,208.0V64.4Q368.0,59.4 373.0,59.4H373.0Q378.0,59.4 378.0,64.4V208.0Z"><title>SpatialTrackerV2 · Mean OA: 87.4</title></path>
+<text x="41.5" y="50.0" text-anchor="middle" class="vo">45.0</text>
+<text x="59.5" y="225" text-anchor="middle" class="xl">ADT</text>
+<text x="100.5" y="63.6" text-anchor="middle" class="vo">41.0</text>
+<text x="118.5" y="240" text-anchor="middle" class="xl">Panoptic</text>
+<text x="159.5" y="81.3" text-anchor="middle" class="vo">35.8</text>
+<text x="177.5" y="225" text-anchor="middle" class="xl">DriveTrack</text>
+<text transform="translate(229.1,66.0) rotate(-90)" class="vo vr">40.6</text>
+<text transform="translate(240.8,72.1) rotate(-90)" class="vm vr">38.8</text>
+<text transform="translate(252.8,86.0) rotate(-90)" class="vm vr">34.7</text>
+<text transform="translate(264.8,100.3) rotate(-90)" class="vm vr">30.5</text>
+<text x="243.0" y="225" text-anchor="middle" class="xl xm">APD</text>
+<text transform="translate(285.1,101.3) rotate(-90)" class="vo vr">30.2</text>
+<text transform="translate(296.8,108.5) rotate(-90)" class="vm vr">28.1</text>
+<text transform="translate(308.8,120.7) rotate(-90)" class="vm vr">24.5</text>
+<text transform="translate(320.8,131.2) rotate(-90)" class="vm vr">21.4</text>
+<text x="299.0" y="225" text-anchor="middle" class="xl xm">AJ</text>
+<text transform="translate(341.1,49.5) rotate(-90)" class="vo vr">90.9</text>
+<text transform="translate(352.8,54.9) rotate(-90)" class="vm vr">87.7</text>
+<text transform="translate(364.8,52.9) rotate(-90)" class="vm vr">88.9</text>
+<text transform="translate(376.8,55.4) rotate(-90)" class="vm vr">87.4</text>
+<text x="355.0" y="225" text-anchor="middle" class="xl xm">OA</text>
+<text x="299.0" y="240" text-anchor="middle" class="xl xn">Mean</text>
+</svg></div><div class="whd c2"><div class="wsh"><b>Camera pose</b>Dynamic video · AUC@3°</div><div class="wleg"><span class=me><i style="background:var(--s0)"></i>CoWTracker2+BA</span><span><i style="background:var(--p1)"></i>MegaSaM</span><span><i style="background:var(--p2)"></i>LoopMap</span><span><i style="background:var(--p3)"></i>VGGT-Ω</span><span><i style="background:var(--p4)"></i>Pi4</span></div></div><div class="wpl c2"><svg viewBox="0 0 455 254" class="wb" role="img" xmlns="http://www.w3.org/2000/svg">
+<rect class="mb" x="376" y="12" width="76" height="234" rx="10"/>
+<line class="g0" x1="28" y1="208.0" x2="452" y2="208.0"/>
+<text x="23" y="211.5" text-anchor="end" class="tk">0</text>
+<line class="g" x1="28" y1="165.5" x2="452" y2="165.5"/>
+<text x="23" y="169.0" text-anchor="end" class="tk">25</text>
+<line class="g" x1="28" y1="123.0" x2="452" y2="123.0"/>
+<text x="23" y="126.5" text-anchor="end" class="tk">50</text>
+<line class="g" x1="28" y1="80.5" x2="452" y2="80.5"/>
+<text x="23" y="84.0" text-anchor="end" class="tk">75</text>
+<line class="g" x1="28" y1="38.0" x2="452" y2="38.0"/>
+<text x="23" y="41.5" text-anchor="end" class="tk">100</text>
+<path class="b0" d="M35.5,208.0V43.5Q35.5,38.5 40.5,38.5H40.5Q45.5,38.5 45.5,43.5V208.0Z"><title>CoWTracker2 + BA · Shibuya: 99.7</title></path>
+<path class="b1" d="M47.5,208.0V44.2Q47.5,39.2 52.5,39.2H52.5Q57.5,39.2 57.5,44.2V208.0Z"><title>MegaSaM · Shibuya: 99.3</title></path>
+<path class="b2" d="M59.5,208.0V46.9Q59.5,41.9 64.5,41.9H64.5Q69.5,41.9 69.5,46.9V208.0Z"><title>LoopMap · Shibuya: 97.7</title></path>
+<path class="b3" d="M71.5,208.0V67.7Q71.5,62.7 76.5,62.7H76.5Q81.5,62.7 81.5,67.7V208.0Z"><title>VGGT-Ω · Shibuya: 85.5</title></path>
+<path class="b4" d="M83.5,208.0V87.5Q83.5,82.5 88.5,82.5H88.5Q93.5,82.5 93.5,87.5V208.0Z"><title>Pi4 · Shibuya: 73.8</title></path>
+<path class="b0" d="M104.5,208.0V54.1Q104.5,49.1 109.5,49.1H109.5Q114.5,49.1 114.5,54.1V208.0Z"><title>CoWTracker2 + BA · Lightspeed: 93.5</title></path>
+<path class="b1" d="M116.5,208.0V58.3Q116.5,53.3 121.5,53.3H121.5Q126.5,53.3 126.5,58.3V208.0Z"><title>MegaSaM · Lightspeed: 91.0</title></path>
+<path class="b2" d="M128.5,208.0V59.5Q128.5,54.5 133.5,54.5H133.5Q138.5,54.5 138.5,59.5V208.0Z"><title>LoopMap · Lightspeed: 90.3</title></path>
+<path class="b3" d="M140.5,208.0V115.4Q140.5,110.4 145.5,110.4H145.5Q150.5,110.4 150.5,115.4V208.0Z"><title>VGGT-Ω · Lightspeed: 57.4</title></path>
+<path class="b4" d="M152.5,208.0V82.8Q152.5,77.8 157.5,77.8H157.5Q162.5,77.8 162.5,82.8V208.0Z"><title>Pi4 · Lightspeed: 76.6</title></path>
+<line class="ld" x1="133.5" y1="211" x2="133.5" y2="228"/>
+<path class="b0" d="M173.5,208.0V58.8Q173.5,53.8 178.5,53.8H178.5Q183.5,53.8 183.5,58.8V208.0Z"><title>CoWTracker2 + BA · Sintel: 90.7</title></path>
+<path class="b1" d="M185.5,208.0V100.1Q185.5,95.1 190.5,95.1H190.5Q195.5,95.1 195.5,100.1V208.0Z"><title>MegaSaM · Sintel: 66.4</title></path>
+<path class="b2" d="M197.5,208.0V113.5Q197.5,108.5 202.5,108.5H202.5Q207.5,108.5 207.5,113.5V208.0Z"><title>LoopMap · Sintel: 58.5</title></path>
+<path class="b3" d="M209.5,208.0V116.1Q209.5,111.1 214.5,111.1H214.5Q219.5,111.1 219.5,116.1V208.0Z"><title>VGGT-Ω · Sintel: 57.0</title></path>
+<path class="b4" d="M221.5,208.0V162.2Q221.5,157.2 226.5,157.2H226.5Q231.5,157.2 231.5,162.2V208.0Z"><title>Pi4 · Sintel: 29.9</title></path>
+<path class="b0" d="M242.5,208.0V80.9Q242.5,75.9 247.5,75.9H247.5Q252.5,75.9 252.5,80.9V208.0Z"><title>CoWTracker2 + BA · Spring: 77.7</title></path>
+<path class="b1" d="M254.5,208.0V107.8Q254.5,102.8 259.5,102.8H259.5Q264.5,102.8 264.5,107.8V208.0Z"><title>MegaSaM · Spring: 61.9</title></path>
+<path class="b2" d="M266.5,208.0V119.2Q266.5,114.2 271.5,114.2H271.5Q276.5,114.2 276.5,119.2V208.0Z"><title>LoopMap · Spring: 55.2</title></path>
+<path class="b3" d="M278.5,208.0V140.6Q278.5,135.6 283.5,135.6H283.5Q288.5,135.6 288.5,140.6V208.0Z"><title>VGGT-Ω · Spring: 42.6</title></path>
+<path class="b4" d="M290.5,208.0V142.3Q290.5,137.3 295.5,137.3H295.5Q300.5,137.3 300.5,142.3V208.0Z"><title>Pi4 · Spring: 41.6</title></path>
+<line class="ld" x1="271.5" y1="211" x2="271.5" y2="228"/>
+<path class="b0" d="M311.5,208.0V90.1Q311.5,85.1 316.5,85.1H316.5Q321.5,85.1 321.5,90.1V208.0Z"><title>CoWTracker2 + BA · DyCheck: 72.3</title></path>
+<path class="b1" d="M323.5,208.0V98.1Q323.5,93.1 328.5,93.1H328.5Q333.5,93.1 333.5,98.1V208.0Z"><title>MegaSaM · DyCheck: 67.6</title></path>
+<path class="b2" d="M335.5,208.0V92.6Q335.5,87.6 340.5,87.6H340.5Q345.5,87.6 345.5,92.6V208.0Z"><title>LoopMap · DyCheck: 70.8</title></path>
+<path class="b3" d="M347.5,208.0V150.3Q347.5,145.3 352.5,145.3H352.5Q357.5,145.3 357.5,150.3V208.0Z"><title>VGGT-Ω · DyCheck: 36.9</title></path>
+<path class="b4" d="M359.5,208.0V144.8Q359.5,139.8 364.5,139.8H364.5Q369.5,139.8 369.5,144.8V208.0Z"><title>Pi4 · DyCheck: 40.1</title></path>
+<path class="b0" d="M385.0,208.0V65.4Q385.0,60.4 390.0,60.4H390.0Q395.0,60.4 395.0,65.4V208.0Z"><title>CoWTracker2 + BA · Mean AUC@3°: 86.8</title></path>
+<path class="b1" d="M397.0,208.0V81.8Q397.0,76.8 402.0,76.8H402.0Q407.0,76.8 407.0,81.8V208.0Z"><title>MegaSaM · Mean AUC@3°: 77.2</title></path>
+<path class="b2" d="M409.0,208.0V86.3Q409.0,81.3 414.0,81.3H414.0Q419.0,81.3 419.0,86.3V208.0Z"><title>LoopMap · Mean AUC@3°: 74.5</title></path>
+<path class="b3" d="M421.0,208.0V118.0Q421.0,113.0 426.0,113.0H426.0Q431.0,113.0 431.0,118.0V208.0Z"><title>VGGT-Ω · Mean AUC@3°: 55.9</title></path>
+<path class="b4" d="M433.0,208.0V123.9Q433.0,118.9 438.0,118.9H438.0Q443.0,118.9 443.0,123.9V208.0Z"><title>Pi4 · Mean AUC@3°: 52.4</title></path>
+<text x="40.5" y="33.5" text-anchor="middle" class="vo">99.7</text>
+<text x="64.5" y="225" text-anchor="middle" class="xl">Shibuya</text>
+<text x="109.5" y="44.1" text-anchor="middle" class="vo">93.5</text>
+<text x="133.5" y="240" text-anchor="middle" class="xl">Lightspeed</text>
+<text x="178.5" y="48.8" text-anchor="middle" class="vo">90.7</text>
+<text x="202.5" y="225" text-anchor="middle" class="xl">Sintel</text>
+<text x="247.5" y="70.9" text-anchor="middle" class="vo">77.7</text>
+<text x="271.5" y="240" text-anchor="middle" class="xl">Spring</text>
+<text x="316.5" y="80.1" text-anchor="middle" class="vo">72.3</text>
+<text x="340.5" y="225" text-anchor="middle" class="xl">DyCheck</text>
+<text transform="translate(394.1,56.4) rotate(-90)" class="vo vr">86.8</text>
+<text transform="translate(405.8,72.8) rotate(-90)" class="vm vr">77.2</text>
+<text transform="translate(417.8,77.3) rotate(-90)" class="vm vr">74.5</text>
+<text transform="translate(429.8,109.0) rotate(-90)" class="vm vr">55.9</text>
+<text transform="translate(441.8,114.9) rotate(-90)" class="vm vr">52.4</text>
+<text x="414.0" y="225" text-anchor="middle" class="xl xm">AUC@3°</text>
+<text x="414.0" y="240" text-anchor="middle" class="xl xn">Mean</text>
+</svg></div></div><div class="wfoot">Bars per dataset: δ<sub>avg</sub> for 2D tracking, 3D-APD for 3D tracking. 3D tracking on TAPVid-3D minival; ARROW, Pi4 and SpatialTrackerV2 with their own geometry. Camera pose on dynamic video without ground-truth intrinsics; Mean over the five dynamic datasets. CoTracker3 trained on Kubric and 15k real videos. Pi4 evaluated with its official code and weights.</div></div>
+
+<section class="wrap method">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">Method</div><h2>Warp, compare, refine</h2></div>
+    <div class="s-media"><p class="lede offset">Every query is refined by warping to its current estimate and comparing features — no cost volume, no pixel grid.</p></div>
+  </div>
+  <div class="card mvid"><video class="av" src="media/method/method_v2_r4.mp4" poster="media/method/method_v2_r4.jpg" autoplay loop muted playsinline controls preload="auto" aria-label="CoWTracker2 method animation"></video></div>
+</section>
+
+
+
+<section class="wrap" id="results">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">Results</div><h2>Tracks any point</h2></div>
+    <div class="s-media"><p class="lede offset">Object points coloured by query, a sparse background grid in white. DAVIS, Sintel, Spring, Lightspeed, DyCheck, RoboTAP and TAPVid-3D.</p><p><span class="key"><i class="r"></i>object points</span><span class="key"><i class="w"></i>background</span></p></div>
+  </div>
+  <div class="clip-grid"><figure><div class="frame"><video class="av" src="media/rgb/tennis-vest.mp4" poster="media/rgb/tennis-vest.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; tennis-vest</figcaption></figure><figure><div class="frame"><video class="av" src="media/rgb/lightspeed_0765_DISCOEND.mp4" poster="media/rgb/lightspeed_0765_DISCOEND.jpg" muted loop playsinline preload="none"></video></div><figcaption>Lightspeed &middot; 0765_DISCOEND</figcaption></figure><figure><div class="frame"><video class="av" src="media/rgb/robotap_sketchy1-pixels_basket_front_right.mp4" poster="media/rgb/robotap_sketchy1-pixels_basket_front_right.jpg" muted loop playsinline preload="none"></video></div><figcaption>RoboTAP &middot; sketchy1-pixels_basket_front_right</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/monster-trucks.mp4" data-poster="media/rgb/monster-trucks.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; monster-trucks</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/monkeys-trees.mp4" data-poster="media/rgb/monkeys-trees.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; monkeys-trees</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/train.mp4" data-poster="media/rgb/train.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; train</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/spring_0026.mp4" data-poster="media/rgb/spring_0026.jpg" muted loop playsinline preload="none"></video></div><figcaption>Spring &middot; 0026</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/lightspeed_0740_DINOPARK.mp4" data-poster="media/rgb/lightspeed_0740_DINOPARK.jpg" muted loop playsinline preload="none"></video></div><figcaption>Lightspeed &middot; 0740_DINOPARK</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/dycheck64_spin.mp4" data-poster="media/rgb/dycheck64_spin.jpg" muted loop playsinline preload="none"></video></div><figcaption>DyCheck &middot; spin</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/sintel_temple_2.mp4" data-poster="media/rgb/sintel_temple_2.jpg" muted loop playsinline preload="none"></video></div><figcaption>Sintel &middot; temple_2</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/tv3d_adt_Apartment_release_work_seq109_7.mp4" data-poster="media/rgb/tv3d_adt_Apartment_release_work_seq109_7.jpg" muted loop playsinline preload="none"></video></div><figcaption>TAPVid-3D ADT &middot; Apartment_release_work_seq109_7</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/rgb/tv3d_drivetrack_11940460932056521663.mp4" data-poster="media/rgb/tv3d_drivetrack_11940460932056521663.jpg" muted loop playsinline preload="none"></video></div><figcaption>TAPVid-3D DriveTrack &middot; 11940460932056521663</figcaption></figure></div>
+  <div class="btns more-row" data-n0="3" data-step="1000"><button class="btn more-btn" type="button">Show more</button><button class="btn less-btn" type="button" style="display:none">Show less</button></div>
+</section>
+
+<section class="wrap" id="motion">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">Motion</div><h2>Knows what moves</h2></div>
+    <div class="s-media"><p class="lede offset">Each point is coloured by whether it moves in 3D, even while the camera moves.</p><p><span class="key"><i class="o"></i>moves in 3D</span><span class="key"><i class="w"></i>static</span></p></div>
+  </div>
+  <div class="clip-grid"><figure><div class="frame"><video class="av" src="media/motion/night-race.mp4" poster="media/motion/night-race.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; night-race</figcaption></figure><figure><div class="frame"><video class="av" src="media/motion/paragliding.mp4" poster="media/motion/paragliding.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; paragliding</figcaption></figure><figure><div class="frame"><video class="av" src="media/motion/tractor-sand.mp4" poster="media/motion/tractor-sand.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; tractor-sand</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/kart-turn.mp4" data-poster="media/motion/kart-turn.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; kart-turn</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/mbike-santa.mp4" data-poster="media/motion/mbike-santa.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; mbike-santa</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/drift-turn.mp4" data-poster="media/motion/drift-turn.jpg" muted loop playsinline preload="none"></video></div><figcaption>DAVIS &middot; drift-turn</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/spring_0009.mp4" data-poster="media/motion/spring_0009.jpg" muted loop playsinline preload="none"></video></div><figcaption>Spring &middot; 0009</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/spring_0025.mp4" data-poster="media/motion/spring_0025.jpg" muted loop playsinline preload="none"></video></div><figcaption>Spring &middot; 0025</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/sintel_alley_2.mp4" data-poster="media/motion/sintel_alley_2.jpg" muted loop playsinline preload="none"></video></div><figcaption>Sintel &middot; alley_2</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/robotap_sketchy1-pixels_basket_front_right.mp4" data-poster="media/motion/robotap_sketchy1-pixels_basket_front_right.jpg" muted loop playsinline preload="none"></video></div><figcaption>RoboTAP &middot; sketchy1-pixels_basket_front_right</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/tv3d_pstudio_juggle_22.mp4" data-poster="media/motion/tv3d_pstudio_juggle_22.jpg" muted loop playsinline preload="none"></video></div><figcaption>TAPVid-3D Panoptic Studio &middot; juggle_22</figcaption></figure><figure class="is-more"><div class="frame"><video class="av" data-src="media/motion/tv3d_drivetrack_6674547510992884047.mp4" data-poster="media/motion/tv3d_drivetrack_6674547510992884047.jpg" muted loop playsinline preload="none"></video></div><figcaption>TAPVid-3D DriveTrack &middot; 6674547510992884047</figcaption></figure></div>
+  <div class="btns more-row" data-n0="3" data-step="1000"><button class="btn more-btn" type="button">Show more</button><button class="btn less-btn" type="button" style="display:none">Show less</button></div>
+</section>
+
+<section class="wrap compare" id="compare">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">2D tracking</div><h2>Holds on to moving objects</h2></div>
+    <div class="s-media"><p class="lede offset">Both trackers follow the same points. A point disappears when its tracker reports it hidden; colours only tell points apart.</p></div>
+  </div>
+  <figure class="pair" data-sw-pair
+       data-base="media/pair/"
+       data-clips="dolphins,horsejump-high,choreography,varanus-cage"
+       data-titles="Dolphins,Horse jump,Choreography,Monitor lizard"
+       data-captions="CoWTracker loses the two upper dolphins; CoWTracker2 tracks all three.|Mid-jump, CoWTracker reports much of the horse hidden; CoWTracker2 keeps tracking it (TAP-Vid AJ on this video: 77.8 vs 69.9).|CoWTracker reports the dancer in black hidden while he crosses the room in full view; CoWTracker2 keeps his points.|CoWTracker keeps only the head of the lizard; CoWTracker2 tracks its whole body."
+       data-aspects="1282/360,1282/360,1282/360,1282/360"
+       data-stacked="dolphins,horsejump-high,choreography,varanus-cage" data-aspects-stacked="640/722,640/722,640/722,640/722">
+    <div class="pair-stage">
+      <video class="pair-video" muted loop playsinline preload="metadata" poster="media/pair/dolphins.jpg" aria-label="CoWTracker2 (left) and CoWTracker (right) on the same video"></video>
+      <span class="swc-label swc-label--left"><span class="swc-dot"></span>CoWTracker2</span>
+      <span class="swc-label swc-label--right">CoWTracker</span>
+      <span class="pair-pause" aria-hidden="true">&#10073;&#10073;</span>
+    </div>
+  </figure>
+</section>
+
+<section class="wrap" id="tracks3d">
+  <div class="split flip">
+    <div class="s-text">
+      <div class="eyebrow">3D tracking</div>
+      <h2>Lifts tracks to 3D</h2>
+      <p class="lede">CoWTracker2 tracks lifted to 3D. Drag to orbit.</p>
+    </div>
+    <div class="s-media">
+      <div class="viewer-box" id="viewer3d" data-api="SWViewer3D"
+           data-opts='{"base":"media/viewer3d_h/","clips":[{"id":"train","view":{"az":0,"el":-4,"fit":"tracks","sceneW":0,"margin":0.85}},{"id":"car-roundabout","view":{"az":0,"el":16,"fit":"tracks","sceneW":0,"margin":0.85}},{"id":"dog","view":{"az":0,"el":8,"fit":"tracks","sceneW":0,"margin":0.85}},{"id":"gold-fish","view":{"az":0,"el":8,"fit":"tracks","sceneW":0,"margin":0.85}},{"id":"soapbox","view":{"az":0,"el":8,"fit":"tracks","sceneW":0,"margin":0.85}}],"style":{"ribBias":-0.01}}'>
+        <div class="viewer-poster"><img src="media/preview/viewer3d.jpg" alt="3D track viewer"><span>Loading 3D viewer…</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="camera">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">Camera pose</div><h2>Recovers cameras in dynamic and static scenes</h2></div>
+    <div class="s-media"><p class="lede offset">Bundle adjustment on CoWTracker2 tracks: our cameras (time-coloured path, current frame in orange) and the ground truth (green; DAVIS has none). The map grows from each frame's VGGT-Omega depth placed with our cameras.</p></div>
+  </div>
+  <div class="cam-grid">
+    <div><h3 class="cam-sub">Dynamic scenes</h3><div class="viewer-box" id="slam-dyn" data-api="SWSlam3D" data-opts='{"scenes":[{"key":"dycheck_mochi_high_five","src":"media/slam3d/dycheck_mochi_high_five.js","thumb":"media/slam3d/dycheck_mochi_high_five_thumb.jpg","label":"DyCheck mochi-high-five","sub":"DyCheck","px":1.5,"onlyCur":true},{"key":"sintel_alley_2","src":"media/slam3d/sintel_alley_2.js","thumb":"media/slam3d/sintel_alley_2_thumb.jpg","label":"Sintel alley_2","sub":"Sintel","px":0.5},{"key":"spring_0033","src":"media/slam3d/spring_0033.js","thumb":"media/slam3d/spring_0033_thumb.jpg","label":"Spring 0033","sub":"Spring","px":0.5},{"key":"lightspeed_0700_DINOPARK","src":"media/slam3d/lightspeed_0700_DINOPARK.js","thumb":"media/slam3d/lightspeed_0700_DINOPARK_thumb.jpg","label":"Lightspeed 0700_DINOPARK","sub":"Lightspeed","px":0.5},{"key":"shibuya_RoadCrossing04","src":"media/slam3d/shibuya_RoadCrossing04.js","thumb":"media/slam3d/shibuya_RoadCrossing04_thumb.jpg","label":"Shibuya RoadCrossing04","sub":"Shibuya","px":0.5}]}'><div class="viewer-poster"><img src="media/slam3d/dycheck_mochi_high_five_thumb.jpg" alt=""><span>Loading 3D viewer…</span></div></div></div>
+    <div><h3 class="cam-sub">Static scenes</h3><div class="viewer-box" id="slam-sta" data-api="SWSlam3D" data-opts='{"scenes":[{"key":"s64e_e050c15a8d","src":"media/slam3d/s64e_e050c15a8d.js","thumb":"media/slam3d/s64e_e050c15a8d_thumb.jpg","label":"ScanNet++ e050c15a8d","sub":"ScanNet++","px":0.5},{"key":"ta64e_seasidetown_Easy_P007","src":"media/slam3d/ta64e_seasidetown_Easy_P007.js","thumb":"media/slam3d/ta64e_seasidetown_Easy_P007_thumb.jpg","label":"TartanAir seasidetown_Easy_P007","sub":"TartanAir","px":0.5},{"key":"tg64e_AncientTowns_P0000","src":"media/slam3d/tg64e_AncientTowns_P0000.js","thumb":"media/slam3d/tg64e_AncientTowns_P0000_thumb.jpg","label":"TartanGround AncientTowns_P0000","sub":"TartanGround","px":0.5},{"key":"nrgbd64_kitchen_w1","src":"media/slam3d/nrgbd64_kitchen_w1.js","thumb":"media/slam3d/nrgbd64_kitchen_w1_thumb.jpg","label":"Neural RGB-D kitchen_w1","sub":"Neural RGB-D","px":0.5}]}'><div class="viewer-poster"><img src="media/slam3d/s64e_e050c15a8d_thumb.jpg" alt=""><span>Loading 3D viewer…</span></div></div></div>
+  </div>
+  <div class="split cam-long">
+    <div class="s-text"><h3 class="cam-sub">Long sequences</h3><p class="lede">KITTI 00, one video of 4,541 frames over 3.7 km: processed in overlapping segments, stitched together and refined with loop closure (ground-truth intrinsics). Inset: our trajectory (red) and the ground truth (green).</p></div>
+    <div class="s-media"><div class="kframe"><video src="media/kitti/kitti00_slam.mp4" poster="media/kitti/kitti00_slam.jpg" controls muted playsinline preload="none"></video></div></div>
+  </div>
+</section>
+
+<section class="wrap viz-sec" id="numbers">
+  <div class="split top head">
+    <div class="s-text"><div class="eyebrow">Benchmarks</div><h2>Leaderboards</h2></div>
+    <div class="s-media"><p class="lede offset">CoWTracker2 against published methods on 2D tracking, 3D tracking and camera pose.</p></div>
+  </div>
+  <div class="lb-tabs"><button type="button" data-lb="0" class="on">2D tracking</button><button type="button" data-lb="1">3D tracking</button><button type="button" data-lb="2">Camera pose</button></div>
+  <div class="lb viz on" data-lb="0"><p class="sub">TAP-Vid and RoboTAP; mean over four datasets. Top 8 of the paper table plus Pi4.</p><table><tr><th>Method</th><th>Train</th><th>DAVIS AJ</th><th>RGB-S AJ</th><th>RoboTAP AJ</th><th>Kinetics AJ</th><th>Mean AJ</th><th>Mean δ<sub>avg</sub></th><th>Mean OA</th></tr><tr class="me"><td>CoWTracker2</td><td>Kub</td><td class="best">70.0</td><td class="best">87.7</td><td class="best">74.1</td><td class="best">61.5</td><td class="best">73.3</td><td class="best">83.8</td><td class="best">94.3</td></tr><tr><td>CoWTracker</td><td>Kub</td><td>65.5</td><td>85.4</td><td>73.2</td><td>60.9</td><td>71.3</td><td>81.8</td><td>93.3</td></tr><tr><td>AllTracker (Kub+Mix)</td><td>Kub+Mix</td><td>63.3</td><td>81.1</td><td>71.9</td><td>59.1</td><td>68.9</td><td>80.5</td><td>91.5</td></tr><tr><td>AllTracker (Kub)</td><td>Kub</td><td>61.9</td><td>80.7</td><td>70.1</td><td>59.3</td><td>68.0</td><td>79.6</td><td>90.3</td></tr><tr><td>Pi4</td><td>Mix</td><td>60.6</td><td>80.9</td><td>60.6</td><td>58.0</td><td>65.0</td><td>78.2</td><td>91.4</td></tr><tr><td>CoTracker3 (offl.) (Kub+15k)</td><td>Kub+15k</td><td>64.4</td><td>74.3</td><td>64.7</td><td>54.7</td><td>64.5</td><td>77.0</td><td>90.1</td></tr><tr><td>BootsTAPIR</td><td>Kub+15M</td><td>61.4</td><td>70.8</td><td>64.9</td><td>54.6</td><td>62.9</td><td>76.3</td><td>87.9</td></tr><tr><td>CoTracker3 (offl.) (Kub)</td><td>Kub</td><td>63.3</td><td>74.0</td><td>59.9</td><td>53.5</td><td>62.7</td><td>75.3</td><td>88.0</td></tr></table></div><div class="lb viz" data-lb="1"><p class="sub">TAPVid-3D minival, first 48 frames; geometry = source of the 3D points.</p><table><tr><th>System</th><th>Geometry</th><th>ADT</th><th>DT</th><th>PS</th><th>3D-APD</th><th>AJ</th><th>OA</th></tr><tr class="me"><td>CoWTracker2</td><td>ARROW</td><td>45.0</td><td>35.8</td><td>41.0</td><td class="best">40.6</td><td class="best">30.2</td><td class="best">90.9</td></tr><tr><td>ARROW</td><td>ARROW</td><td>42.2</td><td>34.6</td><td>39.5</td><td>38.8</td><td>28.1</td><td>87.7</td></tr><tr class="me"><td>CoWTracker2</td><td>VGGT-Ω</td><td>45.8</td><td>33.9</td><td>33.2</td><td>37.7</td><td>27.7</td><td class="best">90.9</td></tr><tr><td>TrackEverything</td><td>VGGT-Ω</td><td>45.7</td><td>28.2</td><td>30.1</td><td>34.7</td><td>24.9</td><td>87.5</td></tr><tr><td>Pi4</td><td>own</td><td>44.5</td><td>29.0</td><td>30.4</td><td>34.7</td><td>24.5</td><td>88.9</td></tr><tr><td>DELTAv2</td><td>VGGT-Ω</td><td>44.3</td><td>28.4</td><td>30.4</td><td>34.4</td><td>24.2</td><td>85.7</td></tr><tr><td>TAPIP3D</td><td>VGGT-Ω</td><td>45.6</td><td>26.7</td><td>30.0</td><td>34.1</td><td>24.2</td><td>87.1</td></tr><tr><td>CoTracker3</td><td>VGGT-Ω</td><td>43.1</td><td>29.7</td><td>29.6</td><td>34.1</td><td>23.9</td><td>87.4</td></tr><tr><td>SpatialTrackerV2</td><td>VGGT-Ω</td><td>43.8</td><td>29.4</td><td>24.9</td><td>32.7</td><td>23.3</td><td>87.2</td></tr><tr><td>SpatialTrackerV2</td><td>own</td><td>37.7</td><td>28.6</td><td>25.1</td><td>30.5</td><td>21.4</td><td>87.4</td></tr></table></div><div class="lb viz" data-lb="2"><p class="sub">Dynamic video pose AUC@3°; mean over the five dynamic datasets (estimated intrinsics).</p><table><tr><th>Method</th><th>Sintel</th><th>Spring</th><th>Shibuya</th><th>Lightspeed</th><th>DyCheck</th><th>Mean</th></tr><tr class="me"><td>CoWTracker2</td><td class="best">90.7</td><td class="best">77.7</td><td class="best">99.7</td><td class="best">93.5</td><td class="best">72.3</td><td class="best">86.8</td></tr><tr><td>MegaSaM</td><td>66.4</td><td>61.9</td><td>99.3</td><td>91.0</td><td>67.6</td><td>77.2</td></tr><tr><td>LoopMap</td><td>58.5</td><td>55.2</td><td>97.7</td><td>90.3</td><td>70.8</td><td>74.5</td></tr><tr><td>ParticleSfM</td><td>42.1</td><td>44.7</td><td>95.1</td><td>76.3</td><td>45.2</td><td>60.7</td></tr><tr><td>VGGT-Ω</td><td>57.0</td><td>42.6</td><td>85.5</td><td>57.4</td><td>36.9</td><td>55.9</td></tr><tr><td>Pi4</td><td>29.9</td><td>41.6</td><td>73.8</td><td>76.6</td><td>40.1</td><td>52.4</td></tr><tr><td>DA3-Giant</td><td>19.7</td><td>16.1</td><td>33.0</td><td>62.0</td><td>52.7</td><td>36.7</td></tr><tr><td>VGGT</td><td>23.9</td><td>36.5</td><td>69.8</td><td>24.8</td><td>17.0</td><td>34.4</td></tr><tr><td>Pi3</td><td>19.6</td><td>23.3</td><td>62.3</td><td>36.7</td><td>27.4</td><td>33.9</td></tr><tr><td>MonST3R</td><td>1.6</td><td>4.6</td><td>11.8</td><td>4.3</td><td>0.2</td><td>4.5</td></tr><tr><td>ORB-SLAM3 (GT K)</td><td>24.4</td><td>28.8</td><td>26.8</td><td>—</td><td>30.4</td><td>—</td></tr><tr><td>DROID-SLAM (GT K)</td><td>28.0</td><td>26.6</td><td>90.7</td><td>—</td><td>65.1</td><td>—</td></tr><tr><td>LEAP-VO (GT K)</td><td>47.8</td><td>34.1</td><td>98.3</td><td>—</td><td>36.0</td><td>—</td></tr><tr><td>BA-Track (GT K)</td><td>50.4</td><td>29.1</td><td>93.8</td><td>—</td><td>28.8</td><td>—</td></tr></table></div>
+  <div class="viz"><div class="foot">Bold: best in column. Pi4 evaluated with its official code and weights. </div></div><script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.lb-tabs button');if(!b)return;var k=b.getAttribute('data-lb');document.querySelectorAll('.lb-tabs button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.lb').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-lb')===k)});});</script>
+</section>
+<div class="band">
+  <div class="wrap">
+    <div class="numbers">
+      <div class="num"><b>83.8</b><span>TAP-Vid δ<sub>avg</sub></span><small>CoWTracker 81.8</small></div>
+      <div class="num"><b>2.5×</b><span>lower GPU memory</span><small>than CoWTracker</small></div>
+      <div class="num"><b>83.5%</b><span>tracks within 0.5 px</span><small>CoWTracker 74.3%</small></div>
+      <div class="num"><b>40.6</b><span>TAPVid-3D 3D-APD</span><small>ARROW 38.8 &middot; minival</small></div>
+    </div>
+  </div>
+</div>
+
+<section class="wrap" id="bibtex">
+  <div class="split top">
+    <div class="s-text"><div class="eyebrow">BibTeX</div></div>
+    <div class="s-media bib">
+<pre id="bibText">@article{cowtracker2_2026,
+  title  = {CoWTracker2: Motion-Aware Sparse Point Tracking by Warping},
+  author = {Zihang Lai and Tom Monnier and Andrea Vedaldi},
+  year   = {2026}
+}</pre>
+      <button class="copy" id="copyBib" type="button">Copy</button>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap"><div>CoWTracker2 · 2026 · 3D viewers built with three.js (MIT)</div></div></footer>
+
+<script defer src="assets/vendor/three.min.js"></script>
+<script defer src="assets/vendor/three_r125/OrbitControls.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineSegmentsGeometry.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineGeometry.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineMaterial.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineSegments2.js"></script>
+<script defer src="assets/vendor/three_r125/lines/Line2.js"></script>
+<script defer fetchpriority="low" src="media/viewer3d_h/train.js"></script>
+<script defer fetchpriority="low" src="media/viewer3d_h/car-roundabout.js"></script>
+<script defer fetchpriority="low" src="media/viewer3d_h/dog.js"></script>
+<script defer fetchpriority="low" src="media/viewer3d_h/gold-fish.js"></script>
+<script defer fetchpriority="low" src="media/viewer3d_h/soapbox.js"></script>
+<script defer src="assets/viewer3d_v5.js"></script>
+<script defer src="assets/pair.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/dycheck_mochi_high_five.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/sintel_alley_2.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/spring_0033.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/lightspeed_0700_DINOPARK.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/shibuya_RoadCrossing04.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/s64e_e050c15a8d.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/ta64e_seasidetown_Easy_P007.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/tg64e_AncientTowns_P0000.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/nrgbd64_kitchen_w1.js"></script>
+<script defer src="assets/slam3d.js"></script>
+<script>(function () {
+  // 2D grids: the first n0 clips shown; "Show more" reveals `step` more (their media is only set then), "Show less"
+  // folds back to n0 (pausing the folded clips)
+  function sync(row, grid) {
+    var figs = grid.querySelectorAll('figure'), hid = grid.querySelectorAll('figure.is-more').length, n0 = +row.getAttribute('data-n0');
+    row.querySelector('.more-btn').style.display = hid ? '' : 'none';
+    row.querySelector('.less-btn').style.display = figs.length - hid > n0 ? '' : 'none';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.more-btn, .less-btn') : null; if (!b) return;
+    var row = b.parentNode, grid = row.previousElementSibling, n0 = +row.getAttribute('data-n0'), step = +row.getAttribute('data-step');
+    if (b.classList.contains('more-btn')) {
+      var hid = grid.querySelectorAll('figure.is-more');
+      for (var i = 0; i < hid.length && i < step; i++) {
+        var v = hid[i].querySelector('video');
+        if (v) { if (v.getAttribute('data-poster')) v.poster = v.getAttribute('data-poster'); if (v.getAttribute('data-src') && !v.getAttribute('src')) v.src = v.getAttribute('data-src'); }
+        hid[i].classList.remove('is-more');
+      }
+    } else {
+      var figs = grid.querySelectorAll('figure');
+      for (var j = n0; j < figs.length; j++) {
+        figs[j].classList.add('is-more');
+        var w = figs[j].querySelector('video'); if (w) { try { w.pause(); } catch (err) {} }
+      }
+      if (grid.getBoundingClientRect().top < 0) grid.scrollIntoView({block: 'start'});
+    }
+    sync(row, grid);
+  });
+})();</script>
+<script defer src="assets/site.js"></script>
+<div class="spm" hidden><div class="spm-box sp5-D" role="dialog" aria-modal="true" aria-label="All 12 benchmarks"><button type="button" class="spm-x" aria-label="Close">×</button><div class="spm-h"><b>All 12 benchmarks</b><span>CoWTracker2 against the baselines of each task; methods evaluated on only some tasks are drawn in those sectors. Hover or click a name to highlight its line.</span></div><div class="rlegg"><div class="lg"><span class="lgh">All tasks</span><div class="lgi"><button type="button" class="li me" data-ser="ours"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#bf5b3c" stroke-width="3" stroke-linecap="round"/></svg><span>CoWTracker2</span></button><button type="button" class="li" data-ser="pi4"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#3f3b36" stroke-width="2" stroke-linecap="round"/></svg><span>Pi4</span></button></div></div><div class="lg"><span class="lgh">2D tracking</span><div class="lgi"><button type="button" class="li" data-ser="cow"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#2f6f8f" stroke-width="2" stroke-linecap="round"/></svg><span>CoWTracker</span></button><button type="button" class="li" data-ser="ct3"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#8b6bb1" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round"/></svg><span>CoTracker3</span></button></div></div><div class="lg"><span class="lgh">3D tracking</span><div class="lgi"><button type="button" class="li" data-ser="arrow"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#2e7d6b" stroke-width="2" stroke-linecap="round"/></svg><span>ARROW</span></button><button type="button" class="li" data-ser="stv2"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#c08a2e" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round"/></svg><span>SpatialTrackerV2</span></button></div></div><div class="lg"><span class="lgh">Camera pose</span><div class="lgi"><button type="button" class="li" data-ser="mega"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#5f7f2f" stroke-width="2" stroke-linecap="round"/></svg><span>MegaSaM</span></button><button type="button" class="li" data-ser="loop"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#4f62b3" stroke-width="2" stroke-linecap="round"/></svg><span>LoopMap</span></button><button type="button" class="li" data-ser="vggt"><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#a14d6b" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round"/></svg><span>VGGT-Ω</span></button></div></div></div><svg viewBox="0 36 900 548" class="radar r5 vD big" role="img" xmlns="http://www.w3.org/2000/svg">
+<polygon class="tint" fill="#f2e7dc" points="450.0,309.0 453.7,91.0 468.5,91.8 483.4,93.6 498.0,96.4 512.4,100.1 526.6,104.9 540.3,110.6 553.7,117.2 566.6,124.8 578.9,133.2 590.6,142.4 601.7,152.4 612.0,163.1 621.6,174.5 630.4,186.6 638.3,199.2 645.4,212.3 651.6,225.9 656.8,239.9 661.0,254.2 664.3,268.7 666.5,283.5 667.7,298.4 668.0,313.3 667.2,328.2"/>
+<polygon class="tint" fill="#e8ede5" points="450.0,309.0 636.9,421.1 631.0,430.5 624.6,439.6 617.7,448.3 610.4,456.7 602.6,464.6 594.5,472.2 586.0,479.4 577.2,486.1 568.0,492.3 558.5,498.1 548.7,503.4 538.7,508.2 528.4,512.4 517.9,516.1 507.3,519.3 496.5,522.0 485.6,524.1 474.6,525.6 463.5,526.6 452.4,527.0 441.3,526.8 430.2,526.1 419.2,524.8 408.3,523.0"/>
+<polygon class="tint" fill="#efe8dd" points="450.0,309.0 318.9,483.2 304.5,471.3 291.1,458.2 278.9,444.1 267.9,428.9 258.3,412.8 250.1,396.0 243.4,378.5 238.2,360.6 234.5,342.2 232.5,323.6 232.0,304.9 233.2,286.2 235.9,267.7 240.3,249.5 246.2,231.7 253.5,214.5 262.4,198.0 272.6,182.3 284.1,167.6 296.8,153.9 310.7,141.3 325.6,130.0 341.4,120.0 358.0,111.4"/>
+<path class="rg" d="M450.7,265.4 A43.6,43.6 0 0 1 493.4,312.8"/>
+<path class="rg" d="M451.5,221.8 A87.2,87.2 0 0 1 536.9,316.7"/>
+<path class="rg" d="M452.2,178.2 A130.8,130.8 0 0 1 580.3,320.5"/>
+<path class="rg" d="M452.9,134.6 A174.4,174.4 0 0 1 623.7,324.3"/>
+<path class="rg1" d="M453.7,91.0 A218.0,218.0 0 0 1 667.2,328.2"/>
+<path class="rg" d="M487.4,331.4 A43.6,43.6 0 0 1 441.7,351.8"/>
+<path class="rg" d="M524.8,353.9 A87.2,87.2 0 0 1 433.3,394.6"/>
+<path class="rg" d="M562.2,376.3 A130.8,130.8 0 0 1 425.0,437.4"/>
+<path class="rg" d="M599.6,398.7 A174.4,174.4 0 0 1 416.6,480.2"/>
+<path class="rg1" d="M636.9,421.1 A218.0,218.0 0 0 1 408.3,523.0"/>
+<path class="rg" d="M423.8,343.8 A43.6,43.6 0 0 1 431.6,269.5"/>
+<path class="rg" d="M397.6,378.7 A87.2,87.2 0 0 1 413.2,229.9"/>
+<path class="rg" d="M371.4,413.5 A130.8,130.8 0 0 1 394.8,190.4"/>
+<path class="rg" d="M345.1,448.4 A174.4,174.4 0 0 1 376.4,150.9"/>
+<path class="rg1" d="M318.9,483.2 A218.0,218.0 0 0 1 358.0,111.4"/>
+<line class="rg" x1="450.0" y1="309.0" x2="495.3" y2="95.8"/>
+<line class="rg" x1="450.0" y1="309.0" x2="578.1" y2="132.6"/>
+<line class="rg" x1="450.0" y1="309.0" x2="638.8" y2="200.0"/>
+<line class="rg" x1="450.0" y1="309.0" x2="666.8" y2="286.2"/>
+<line class="rg" x1="450.0" y1="309.0" x2="612.0" y2="454.9"/>
+<line class="rg" x1="450.0" y1="309.0" x2="538.7" y2="508.2"/>
+<line class="rg" x1="450.0" y1="309.0" x2="450.0" y2="527.0"/>
+<line class="rg" x1="450.0" y1="309.0" x2="288.0" y2="454.9"/>
+<line class="rg" x1="450.0" y1="309.0" x2="242.7" y2="376.4"/>
+<line class="rg" x1="450.0" y1="309.0" x2="233.2" y2="286.2"/>
+<line class="rg" x1="450.0" y1="309.0" x2="261.2" y2="200.0"/>
+<line class="rg" x1="450.0" y1="309.0" x2="321.9" y2="132.6"/>
+<text class="rtk" x="462.1" y="263.4" font-size="11.5">20</text>
+<text class="rtk" x="471.1" y="220.7" font-size="11.5">40</text>
+<text class="rtk" x="480.2" y="178.1" font-size="11.5">60</text>
+<text class="rtk" x="489.3" y="135.4" font-size="11.5">80</text>
+<text class="rtk" x="498.3" y="92.8" font-size="11.5">100</text>
+<text class="rtk" x="485.4" y="335.2" font-size="11.5">10</text>
+<text class="rtk" x="517.8" y="364.3" font-size="11.5">20</text>
+<text class="rtk" x="550.2" y="393.5" font-size="11.5">30</text>
+<text class="rtk" x="582.6" y="422.7" font-size="11.5">40</text>
+<text class="rtk" x="615.0" y="451.9" font-size="11.5">50</text>
+<text class="rtk" x="421.6" y="350.2" font-size="11.5">20</text>
+<text class="rtk" x="389.2" y="379.3" font-size="11.5">40</text>
+<text class="rtk" x="356.8" y="408.5" font-size="11.5">60</text>
+<text class="rtk" x="324.4" y="437.7" font-size="11.5">80</text>
+<text class="rtk" x="292.0" y="466.9" font-size="11.5">100</text>
+<circle class="ctr" cx="450.0" cy="309.0" r="2.2"/>
+<text class="rtk lo" x="455.0" y="304.0" font-size="11.5">0</text>
+<g class="ser s-pi4" data-ser="pi4"><polygon class="ln" points="484.2,148.0 566.9,148.2 589.3,228.6 606.8,292.5 594.2,438.8 501.4,424.5 450.0,441.5 401.6,352.6 363.8,337.0 290.0,292.2 305.4,225.5 398.6,238.3"/>
+<circle class="dot" cx="484.2" cy="148.0" r="2.8"><title>Pi4 · DAVIS: 75.5</title></circle>
+<circle class="dot" cx="566.9" cy="148.2" r="2.8"><title>Pi4 · RGB-S: 91.2</title></circle>
+<circle class="dot" cx="589.3" cy="228.6" r="2.8"><title>Pi4 · RoboTAP: 73.8</title></circle>
+<circle class="dot" cx="606.8" cy="292.5" r="2.8"><title>Pi4 · Kinetics: 72.3</title></circle>
+<circle class="dot" cx="594.2" cy="438.8" r="2.8"><title>Pi4 · ADT: 44.5</title></circle>
+<circle class="dot" cx="501.4" cy="424.5" r="2.8"><title>Pi4 · DriveTrack: 29.0</title></circle>
+<circle class="dot" cx="450.0" cy="441.5" r="2.8"><title>Pi4 · Panoptic: 30.4</title></circle>
+<circle class="dot" cx="401.6" cy="352.6" r="2.8"><title>Pi4 · Sintel: 29.9</title></circle>
+<circle class="dot" cx="363.8" cy="337.0" r="2.8"><title>Pi4 · Spring: 41.6</title></circle>
+<circle class="dot" cx="290.0" cy="292.2" r="2.8"><title>Pi4 · Shibuya: 73.8</title></circle>
+<circle class="dot" cx="305.4" cy="225.5" r="2.8"><title>Pi4 · Lightspeed: 76.6</title></circle>
+<circle class="dot" cx="398.6" cy="238.3" r="2.8"><title>Pi4 · DyCheck: 40.1</title></circle>
+</g>
+<g class="ser s-cow" data-ser="cow"><polyline class="ln" points="485.4,142.7 568.9,145.3 607.5,218.1 608.5,292.3"/>
+<circle class="dot" cx="485.4" cy="142.7" r="2.8"><title>CoWTracker · DAVIS: 78.0</title></circle>
+<circle class="dot" cx="568.9" cy="145.3" r="2.8"><title>CoWTracker · RGB-S: 92.8</title></circle>
+<circle class="dot" cx="607.5" cy="218.1" r="2.8"><title>CoWTracker · RoboTAP: 83.4</title></circle>
+<circle class="dot" cx="608.5" cy="292.3" r="2.8"><title>CoWTracker · Kinetics: 73.1</title></circle>
+</g>
+<g class="ser s-ct3" data-ser="ct3"><polyline class="ln dash" points="484.9,145.0 559.2,158.7 597.3,224.0 597.0,293.6"/>
+<circle class="dot" cx="484.9" cy="145.0" r="2.8"><title>CoTracker3 · DAVIS: 76.9</title></circle>
+<circle class="dot" cx="559.2" cy="158.7" r="2.8"><title>CoTracker3 · RGB-S: 85.2</title></circle>
+<circle class="dot" cx="597.3" cy="224.0" r="2.8"><title>CoTracker3 · RoboTAP: 78.0</title></circle>
+<circle class="dot" cx="597.0" cy="293.6" r="2.8"><title>CoTracker3 · Kinetics: 67.8</title></circle>
+</g>
+<g class="ser s-arrow" data-ser="arrow"><polyline class="ln" points="586.7,432.1 511.4,446.8 450.0,481.2"/>
+<circle class="dot" cx="586.7" cy="432.1" r="2.8"><title>ARROW · ADT: 42.2</title></circle>
+<circle class="dot" cx="511.4" cy="446.8" r="2.8"><title>ARROW · DriveTrack: 34.6</title></circle>
+<circle class="dot" cx="450.0" cy="481.2" r="2.8"><title>ARROW · Panoptic: 39.5</title></circle>
+</g>
+<g class="ser s-stv2" data-ser="stv2"><polyline class="ln dash" points="572.2,419.0 500.7,422.9 450.0,418.4"/>
+<circle class="dot" cx="572.2" cy="419.0" r="2.8"><title>SpatialTrackerV2 · ADT: 37.7</title></circle>
+<circle class="dot" cx="500.7" cy="422.9" r="2.8"><title>SpatialTrackerV2 · DriveTrack: 28.6</title></circle>
+<circle class="dot" cx="450.0" cy="418.4" r="2.8"><title>SpatialTrackerV2 · Panoptic: 25.1</title></circle>
+</g>
+<g class="ser s-mega" data-ser="mega"><polyline class="ln" points="342.4,405.9 321.7,350.7 234.7,286.4 278.2,209.8 363.4,189.8"/>
+<circle class="dot" cx="342.4" cy="405.9" r="2.8"><title>MegaSaM · Sintel: 66.4</title></circle>
+<circle class="dot" cx="321.7" cy="350.7" r="2.8"><title>MegaSaM · Spring: 61.9</title></circle>
+<circle class="dot" cx="234.7" cy="286.4" r="2.8"><title>MegaSaM · Shibuya: 99.3</title></circle>
+<circle class="dot" cx="278.2" cy="209.8" r="2.8"><title>MegaSaM · Lightspeed: 91.0</title></circle>
+<circle class="dot" cx="363.4" cy="189.8" r="2.8"><title>MegaSaM · DyCheck: 67.6</title></circle>
+</g>
+<g class="ser s-loop" data-ser="loop"><polyline class="ln" points="355.2,394.3 335.6,346.2 238.2,286.7 279.5,210.6 359.3,184.1"/>
+<circle class="dot" cx="355.2" cy="394.3" r="2.8"><title>LoopMap · Sintel: 58.5</title></circle>
+<circle class="dot" cx="335.6" cy="346.2" r="2.8"><title>LoopMap · Spring: 55.2</title></circle>
+<circle class="dot" cx="238.2" cy="286.7" r="2.8"><title>LoopMap · Shibuya: 97.7</title></circle>
+<circle class="dot" cx="279.5" cy="210.6" r="2.8"><title>LoopMap · Lightspeed: 90.3</title></circle>
+<circle class="dot" cx="359.3" cy="184.1" r="2.8"><title>LoopMap · DyCheck: 70.8</title></circle>
+</g>
+<g class="ser s-vggt" data-ser="vggt"><polyline class="ln dash" points="357.7,392.1 361.7,337.7 264.6,289.5 341.6,246.4 402.7,243.9"/>
+<circle class="dot" cx="357.7" cy="392.1" r="2.8"><title>VGGT-Ω · Sintel: 57.0</title></circle>
+<circle class="dot" cx="361.7" cy="337.7" r="2.8"><title>VGGT-Ω · Spring: 42.6</title></circle>
+<circle class="dot" cx="264.6" cy="289.5" r="2.8"><title>VGGT-Ω · Shibuya: 85.5</title></circle>
+<circle class="dot" cx="341.6" cy="246.4" r="2.8"><title>VGGT-Ω · Lightspeed: 57.4</title></circle>
+<circle class="dot" cx="402.7" cy="243.9" r="2.8"><title>VGGT-Ω · DyCheck: 36.9</title></circle>
+</g>
+<g class="ser s-ours" data-ser="ours"><polygon class="ln" points="487.0,134.8 571.1,142.3 609.3,217.0 611.3,292.0 595.8,440.3 513.5,451.6 450.0,487.8 303.1,441.3 288.9,361.3 233.8,286.3 273.5,207.1 357.4,181.5"/>
+<circle class="dot" cx="487.0" cy="134.8" r="4"><title>CoWTracker2 · DAVIS: 81.7</title></circle>
+<circle class="dot" cx="571.1" cy="142.3" r="4"><title>CoWTracker2 · RGB-S: 94.5</title></circle>
+<circle class="dot" cx="609.3" cy="217.0" r="4"><title>CoWTracker2 · RoboTAP: 84.4</title></circle>
+<circle class="dot" cx="611.3" cy="292.0" r="4"><title>CoWTracker2 · Kinetics: 74.4</title></circle>
+<circle class="dot" cx="595.8" cy="440.3" r="4"><title>CoWTracker2 · ADT: 45.0</title></circle>
+<circle class="dot" cx="513.5" cy="451.6" r="4"><title>CoWTracker2 · DriveTrack: 35.8</title></circle>
+<circle class="dot" cx="450.0" cy="487.8" r="4"><title>CoWTracker2 · Panoptic: 41.0</title></circle>
+<circle class="dot" cx="303.1" cy="441.3" r="4"><title>CoWTracker2 · Sintel: 90.7</title></circle>
+<circle class="dot" cx="288.9" cy="361.3" r="4"><title>CoWTracker2 · Spring: 77.7</title></circle>
+<circle class="dot" cx="233.8" cy="286.3" r="4"><title>CoWTracker2 · Shibuya: 99.7</title></circle>
+<circle class="dot" cx="273.5" cy="207.1" r="4"><title>CoWTracker2 · Lightspeed: 93.5</title></circle>
+<circle class="dot" cx="357.4" cy="181.5" r="4"><title>CoWTracker2 · DyCheck: 72.3</title></circle>
+</g>
+<g class="ser s-ct3" data-ser="ct3"><text class="dl" x="650.1" y="314.7" text-anchor="middle">CoTracker3</text></g>
+<g class="ser s-cow" data-ser="cow"><text class="dl" x="649.1" y="332.2" text-anchor="middle">CoWTracker</text></g>
+<g class="ser s-stv2" data-ser="stv2"><text class="dl" x="372.1" y="423.0" text-anchor="middle">SpatialTrackerV2</text></g>
+<g class="ser s-pi4" data-ser="pi4"><text class="dl" x="436.1" y="454.1" text-anchor="middle">Pi4</text></g>
+<g class="ser s-arrow" data-ser="arrow"><text class="dl" x="420.7" y="498.3" text-anchor="middle">ARROW</text></g>
+<g class="ser s-loop" data-ser="loop"><text class="dl" x="393.9" y="192.0" text-anchor="middle">LoopMap</text></g>
+<g class="ser s-mega" data-ser="mega"><text class="dl" x="393.4" y="208.9" text-anchor="middle">MegaSaM</text></g>
+<g class="ser s-vggt" data-ser="vggt"><text class="dl" x="429.3" y="244.3" text-anchor="middle">VGGT-Ω</text></g>
+<text x="499.5" y="54.5" text-anchor="start" class="al"><tspan x="499.5" y="54.5" font-size="14.5"><tspan class="an">DAVIS</tspan> <tspan class="am">δ<tspan baseline-shift="-3" font-size="72%">avg</tspan></tspan></tspan><tspan x="499.5" y="72.6" font-size="14.5"><tspan class="av">81.7</tspan></tspan></text>
+<text x="589.9" y="94.7" text-anchor="start" class="al"><tspan x="589.9" y="94.7" font-size="14.5"><tspan class="an">RGB-S</tspan> <tspan class="am">δ<tspan baseline-shift="-3" font-size="72%">avg</tspan></tspan></tspan><tspan x="589.9" y="112.8" font-size="14.5"><tspan class="av">94.5</tspan></tspan></text>
+<text x="656.1" y="184.2" text-anchor="start" class="al"><tspan x="656.1" y="184.2" font-size="14.5"><tspan class="an">RoboTAP</tspan> <tspan class="am">δ<tspan baseline-shift="-3" font-size="72%">avg</tspan></tspan></tspan><tspan x="656.1" y="202.3" font-size="14.5"><tspan class="av">84.4</tspan></tspan></text>
+<text x="686.7" y="278.3" text-anchor="start" class="al"><tspan x="686.7" y="278.3" font-size="14.5"><tspan class="an">Kinetics</tspan> <tspan class="am">δ<tspan baseline-shift="-3" font-size="72%">avg</tspan></tspan></tspan><tspan x="686.7" y="296.4" font-size="14.5"><tspan class="av">74.4</tspan></tspan></text>
+<text x="626.9" y="481.3" text-anchor="start" class="al"><tspan x="626.9" y="481.3" font-size="14.5"><tspan class="an">ADT</tspan> <tspan class="am">3D-APD</tspan></tspan><tspan x="626.9" y="499.4" font-size="14.5"><tspan class="av">45.0</tspan></tspan></text>
+<text x="546.8" y="539.5" text-anchor="start" class="al"><tspan x="546.8" y="539.5" font-size="14.5"><tspan class="an">DriveTrack</tspan> <tspan class="am">3D-APD</tspan></tspan><tspan x="546.8" y="557.6" font-size="14.5"><tspan class="av">35.8</tspan></tspan></text>
+<text x="450.0" y="560.0" text-anchor="middle" class="al"><tspan x="450.0" y="560.0" font-size="14.5"><tspan class="an">Panoptic</tspan> <tspan class="am">3D-APD</tspan></tspan><tspan x="450.0" y="578.2" font-size="14.5"><tspan class="av">41.0</tspan></tspan></text>
+<text x="273.1" y="481.3" text-anchor="end" class="al"><tspan x="273.1" y="481.3" font-size="14.5"><tspan class="an">Sintel</tspan> <tspan class="am">AUC@3°</tspan></tspan><tspan x="273.1" y="499.4" font-size="14.5"><tspan class="av">90.7</tspan></tspan></text>
+<text x="223.6" y="376.7" text-anchor="end" class="al"><tspan x="223.6" y="376.7" font-size="14.5"><tspan class="an">Spring</tspan> <tspan class="am">AUC@3°</tspan></tspan><tspan x="223.6" y="394.9" font-size="14.5"><tspan class="av">77.7</tspan></tspan></text>
+<text x="213.3" y="278.3" text-anchor="end" class="al"><tspan x="213.3" y="278.3" font-size="14.5"><tspan class="an">Shibuya</tspan> <tspan class="am">AUC@3°</tspan></tspan><tspan x="213.3" y="296.4" font-size="14.5"><tspan class="av">99.7</tspan></tspan></text>
+<text x="243.9" y="184.2" text-anchor="end" class="al"><tspan x="243.9" y="184.2" font-size="14.5"><tspan class="an">Lightspeed</tspan> <tspan class="am">AUC@3°</tspan></tspan><tspan x="243.9" y="202.3" font-size="14.5"><tspan class="av">93.5</tspan></tspan></text>
+<text x="310.1" y="94.7" text-anchor="end" class="al"><tspan x="310.1" y="94.7" font-size="14.5"><tspan class="an">DyCheck</tspan> <tspan class="am">AUC@3°</tspan></tspan><tspan x="310.1" y="112.8" font-size="14.5"><tspan class="av">72.3</tspan></tspan></text>
+</svg><div class="vts"><div class="vt vt-2d"><div class="vth">2D tracking <span>δ<sub>avg</sub></span></div><table><tr><th></th><th>DAVIS</th><th>RGB-S</th><th>RoboTAP</th><th>Kinetics</th></tr><tr class="me"><th><i style="background:#bf5b3c"></i>CoWTracker2</th><td>81.7</td><td>94.5</td><td>84.4</td><td>74.4</td></tr><tr class=""><th><i style="background:#2f6f8f"></i>CoWTracker</th><td>78.0</td><td>92.8</td><td>83.4</td><td>73.1</td></tr><tr class=""><th><i style="background:#8b6bb1"></i>CoTracker3</th><td>76.9</td><td>85.2</td><td>78.0</td><td>67.8</td></tr><tr class=""><th><i style="background:#3f3b36"></i>Pi4</th><td>75.5</td><td>91.2</td><td>73.8</td><td>72.3</td></tr></table></div><div class="vt vt-3d"><div class="vth">3D tracking <span>3D-APD</span></div><table><tr><th></th><th>ADT</th><th>DriveTrack</th><th>Panoptic</th></tr><tr class="me"><th><i style="background:#bf5b3c"></i>CoWTracker2</th><td>45.0</td><td>35.8</td><td>41.0</td></tr><tr class=""><th><i style="background:#2e7d6b"></i>ARROW</th><td>42.2</td><td>34.6</td><td>39.5</td></tr><tr class=""><th><i style="background:#c08a2e"></i>SpatialTrackerV2</th><td>37.7</td><td>28.6</td><td>25.1</td></tr><tr class=""><th><i style="background:#3f3b36"></i>Pi4</th><td>44.5</td><td>29.0</td><td>30.4</td></tr></table></div><div class="vt vt-pose"><div class="vth">Camera pose <span>Dynamic video · AUC@3°</span></div><table><tr><th></th><th>Sintel</th><th>Spring</th><th>Shibuya</th><th>Lightspeed</th><th>DyCheck</th></tr><tr class="me"><th><i style="background:#bf5b3c"></i>CoWTracker2</th><td>90.7</td><td>77.7</td><td>99.7</td><td>93.5</td><td>72.3</td></tr><tr class=""><th><i style="background:#5f7f2f"></i>MegaSaM</th><td>66.4</td><td>61.9</td><td>99.3</td><td>91.0</td><td>67.6</td></tr><tr class=""><th><i style="background:#4f62b3"></i>LoopMap</th><td>58.5</td><td>55.2</td><td>97.7</td><td>90.3</td><td>70.8</td></tr><tr class=""><th><i style="background:#a14d6b"></i>VGGT-Ω</th><td>57.0</td><td>42.6</td><td>85.5</td><td>57.4</td><td>36.9</td></tr><tr class=""><th><i style="background:#3f3b36"></i>Pi4</th><td>29.9</td><td>41.6</td><td>73.8</td><td>76.6</td><td>40.1</td></tr></table></div></div><p class="spm-f">All axes start at 0: 2D tracking and camera pose run to 100, 3D tracking to 50. TAP-Vid δ<sub>avg</sub> (CoTracker3 trained on Kubric and 15k real videos); TAPVid-3D 3D-APD on minival (CoWTracker2 and ARROW with ARROW geometry, SpatialTrackerV2 and Pi4 with their own); camera pose AUC@3° without ground-truth intrinsics (CoWTracker2 + BA). Pi4 evaluated with its official code and weights.</p></div></div><script>(function(){var m=document.querySelector('.spm'),c=document.querySelector('.spc');if(!m||!c)return;function op(){m.hidden=false;document.documentElement.style.overflow='hidden';m.querySelector('.spm-x').focus();}function cl(){m.hidden=true;document.documentElement.style.overflow='';c.focus();}c.addEventListener('click',op);c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();op();}});m.addEventListener('click',function(e){if(e.target===m)cl();});m.querySelector('.spm-x').addEventListener('click',cl);document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)cl();});})();</script><script>(function(){var box=document.querySelector('.spm-box');if(!box)return;var svg=box.querySelector('svg.radar');var pin=null;function hl(k){box.querySelectorAll('.on').forEach(function(e){e.classList.remove('on')});if(!k){svg.classList.remove('hl');box.classList.remove('hl');return;}svg.classList.add('hl');box.classList.add('hl');box.querySelectorAll('[data-ser="'+k+'"]').forEach(function(e){e.classList.add('on')});}box.querySelectorAll('[data-ser]').forEach(function(el){el.addEventListener('mouseenter',function(){if(!pin)hl(el.getAttribute('data-ser'));});el.addEventListener('mouseleave',function(){if(!pin)hl(null);});if(!el.hasAttribute('data-tog'))el.addEventListener('click',function(e){e.stopPropagation();var k=el.getAttribute('data-ser');pin=(pin===k)?null:k;hl(pin);});});box.querySelectorAll('[data-tog]').forEach(function(el){el.addEventListener('click',function(e){e.stopPropagation();var k=el.getAttribute('data-tog');el.classList.toggle('off');svg.querySelectorAll('.s-'+k).forEach(function(s){s.classList.toggle('hide')});});});})();</script>
+</body>
+</html>

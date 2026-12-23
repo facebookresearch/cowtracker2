@@ -1,0 +1,41 @@
+/* CoWTracker2 homepage: side-by-side comparison (pairs with assets/pair.js; thumbs and labels from compare.css). */
+.pair {
+  --swc-accent: var(--sw-accent, #ff5a1f);
+  --swc-ink: var(--sw-ink, #15161a);
+  --swc-ink-2: var(--sw-ink-2, #5f6368);
+  --swc-ink-3: var(--sw-ink-3, #8a8f98);
+  --swc-line: var(--sw-line, #e7e7ea);
+  max-width: none;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.pair-stage {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #18191c;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.07);
+  cursor: pointer;
+  transition: aspect-ratio 0.3s ease;
+}
+.pair-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pair .swc-thumb img { opacity: 0.8; }
+.pair-cap { margin: 16px 0 0; font-size: 16px; line-height: 1.5; color: var(--swc-ink-2); max-width: 760px; min-height: 1.5em; }
+.pair .swc-label--right { left: calc(50% + 14px); right: auto; color: rgba(255, 255, 255, 0.86); }
+.pair-pause {
+  position: absolute; right: 14px; bottom: 14px; z-index: 2; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(21, 22, 26, 0.55); color: #fff; opacity: 0;
+  transition: opacity 0.2s ease; pointer-events: none;
+}
+.pair.is-paused .pair-pause { opacity: 1; }
+.pair.is-stacked .swc-label--right { left: 14px; top: calc(50% + 14px); }
+@media (max-width: 640px) {
+  .pair-stage { border-radius: 10px; }
+  .pair .swc-label { top: 8px; font-size: 10px; padding: 4px 7px; }
+  .pair .swc-label--left { left: 8px; }
+  .pair .swc-label--right { left: calc(50% + 8px); }
+  .pair.is-stacked .swc-label--right { left: 8px; top: calc(50% + 8px); }
+  .pair .swc-thumbs { gap: 8px; flex-wrap: nowrap; }
+  .pair .swc-thumb img { width: 76px; height: 43px; }
+}
