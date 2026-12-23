@@ -1,0 +1,9 @@
+torch>=2.3
+timm>=1.0
+numpy
+opencv-python-headless
+safetensors
+huggingface_hub
+matplotlib
+Pillow
+gradio>=5.0

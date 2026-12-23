@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+checkpoints/
+*.safetensors
+*.pth
+*.egg-info/
+build/
+dist/
+.DS_Store
+*_tracked.mp4
+*.npz
