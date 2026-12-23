@@ -227,10 +227,11 @@ python scripts/evaluate_tapvid.py --dataset davis --data_root /path/to/tapvid_da
 ## Citation
 
 ```bibtex
-@article{cowtracker2_2026,
-  title   = {CoWTracker2: Motion-Aware Sparse Point Tracking by Warping},
+@article{lai2026cowtracker2,
+  title   = {{CoWTracker2}: Motion-Aware Sparse Point Tracking by Warping},
   author  = {Zihang Lai and Tom Monnier and Andrea Vedaldi},
-  journal = {arXiv preprint arXiv:2612.37752},
+  journal = {arXiv},
+  volume  = {2612.37752},
   year    = {2026}
 }
 ```
