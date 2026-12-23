@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoWTracker2: Sintel cave_2</title>
+<link rel="stylesheet" href="assets/compare.css">
+<link rel="stylesheet" href="assets/pair.css">
+<link rel="stylesheet" href="assets/site.css">
+<style>:root{--bstroke:none;--bsw:0;--griddash:none;--radius:18px;--shadow:0 1px 2px rgba(45,38,32,.05);--swr:50%;--head:var(--serif);--headls:-0.015em;--bg:#f6f1ea;--ink:#2d2620;--ink2:#5e544a;--ink3:#958a7e;--rule:#e4dacd;--band:#efe7dc;--card:#fbf8f3;--accent:#bf5b3c;--accent-soft:#f3e2d9;--s0:#bf5b3c;--s0fill:rgba(191,91,60,.13);--s1:#4e6a59;--s2:#8ea893;--s3:#c9d6c6;--meanband:#efe7dc;--grid:#e8dfd3;--axis:#cbbfb0;--scrim:rgba(45,38,32,.45);--viewer-bg:#efe7dc;--sw-accent:var(--accent)}
+
+body{background:var(--bg);color:var(--ink)}
+.card4,.method .card{background:var(--card);border-color:var(--rule)}
+.card4 li.me{background:var(--accent-soft)}
+.card4 li.me .v{color:var(--s0)}
+.lb-tabs button{background:var(--card);border-color:var(--rule);color:var(--ink2)}
+.lb-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.lb th{border-color:var(--rule)}.lb td{border-color:var(--grid)}
+.lb tr.me td{background:var(--accent-soft)}
+.btn{background:var(--card);border-color:var(--rule);color:var(--ink)}
+.btn:first-child{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+svg.wb .b0,svg.wb .b1,svg.wb .b2,svg.wb .b3{stroke:var(--bstroke);stroke-width:var(--bsw)}
+svg.wb .g{stroke-dasharray:var(--griddash)}
+.card4,.method .card{border-radius:var(--radius);box-shadow:var(--shadow)}
+.card4 li{border-radius:calc(var(--radius) - 6px)}
+.wleg i,.rleg2 i,.card4 .sw{border-radius:var(--swr);box-shadow:inset 0 0 0 var(--bsw) var(--bstroke)}
+h1,h2,.mbig b,.card4 li.me .v{font-family:var(--head)}
+h1,h2{letter-spacing:var(--headls)}
+.eyebrow{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="wrap" style="padding-top:28px"><div class="btns"><a class="btn" href="camera_more.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>More results</a><a class="btn" href="index.html#camera">Main page</a></div></header>
+<section class="wrap"><div class="eyebrow">Camera pose &middot; Dynamic scenes</div><h2>Sintel &middot; cave_2</h2>
+<div class="viewer-box" id="slam-one" data-api="SWSlam3D" data-opts='{"scenes":[{"key":"sintel_cave_2","src":"media/slam3d/sintel_cave_2.js","thumb":"media/camera_more/sintel_cave_2.jpg","label":"Sintel cave_2","sub":"Sintel \u00b7 cave_2","px":0.5}]}'><div class="viewer-poster"><img src="media/camera_more/sintel_cave_2.jpg" alt=""><span>Loading 3D viewer…</span></div></div>
+</section>
+<script defer src="assets/vendor/three.min.js"></script>
+<script defer src="assets/vendor/three_r125/OrbitControls.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineSegmentsGeometry.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineGeometry.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineMaterial.js"></script>
+<script defer src="assets/vendor/three_r125/lines/LineSegments2.js"></script>
+<script defer src="assets/vendor/three_r125/lines/Line2.js"></script>
+<script defer fetchpriority="low" src="media/slam3d/sintel_cave_2.js"></script>
+<script defer src="assets/slam3d.js"></script>
+<script defer src="assets/site.js"></script>
+</body>
+</html>
