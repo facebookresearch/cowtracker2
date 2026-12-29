@@ -118,10 +118,11 @@ class CoWTracker2(nn.Module):
         """Track `queries` [1, P, 2] (pixels of the first frame) through
         `images` [1, S, 3, 384, 640] (values in [0, 1]).
 
-        The backbone runs once. The head runs once on all points, or, when
-        `point_frames` is set, once per interleaved subset of the points such
-        that points x frames stays within `point_frames` (each subset is
-        tracked on its own). `groups` sets the head calls explicitly: in each
+        The backbone and the feature decoder of the head run once. The points
+        are tracked all together, or, when `point_frames` is set, in
+        interleaved subsets such that points x frames stays within
+        `point_frames` (each subset is tracked on its own).
+        `groups` sets the head calls explicitly: in each
         (index, keep) the points `index` are tracked together, and the results
         of the first `keep` of them are returned (the others are context).
         Returns `track` [1, S, P, 2] and `vis` / `conf` / `motion` [1, S, P],
@@ -136,8 +137,10 @@ class CoWTracker2(nn.Module):
                 return {k: pred[k].float() for k in OUTPUT_KEYS}
             num_points = queries.shape[1]
             out: dict[str, torch.Tensor] = {}
+            fmap = self.tracking_head.encode(tokens, images, start)
+            del tokens
             for index, keep in groups:
-                pred = self.tracking_head(tokens, images, start, queries[:, index])
+                pred = self.tracking_head.track(fmap, queries[:, index])
                 for key in OUTPUT_KEYS:
                     if key not in out:
                         shape = list(pred[key].shape)

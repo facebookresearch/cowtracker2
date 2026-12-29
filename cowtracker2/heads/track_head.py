@@ -95,6 +95,16 @@ class TrackHead(nn.Module):
             ).view(B, S, c, h, w)
         return torch.cat([dpt, side], dim=2)
 
+    def encode(
+        self, tokens: list[torch.Tensor], images: torch.Tensor, patch_start_idx: int
+    ) -> torch.Tensor:
+        """Feature map of the clip `images` [B, S, 3, H, W] for `track`
+        -> [B, S, C, H/2, W/2]. It does not depend on the queries."""
+        B, S = images.shape[:2]
+        features = self.extract_features(tokens, images, patch_start_idx)
+        fmap = self.fmap_conv(features.flatten(0, 1))
+        return fmap.view(B, S, *fmap.shape[1:])
+
     def forward(
         self,
         tokens: list[torch.Tensor],
@@ -102,24 +112,24 @@ class TrackHead(nn.Module):
         patch_start_idx: int,
         queries: torch.Tensor,
     ) -> dict[str, torch.Tensor]:
-        """Track `queries` [B, N, 2] (pixels of the first frame of `images`
-        [B, S, 3, H, W]) through the clip.
+        """`encode` followed by `track`."""
+        return self.track(self.encode(tokens, images, patch_start_idx), queries)
+
+    def track(self, fmap: torch.Tensor, queries: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Track `queries` [B, N, 2] (pixels of the first frame of the clip)
+        through the clip with the feature map `fmap` of `encode`.
 
         Returns `track` [B, S, N, 2] (pixels), `vis`, `conf` and `motion`
         [B, S, N] (probabilities).
         """
         if queries.dim() != 3 or queries.shape[-1] != 2:
             raise ValueError(f"queries must be [B, N, 2], got {tuple(queries.shape)}")
-        B, S = images.shape[:2]
+        B, S, _, hs, ws = fmap.shape
         N = queries.shape[1]
         ratio = self.down_ratio
-
-        features = self.extract_features(tokens, images, patch_start_idx)
-        hs, ws = features.shape[-2:]
-        fmap = self.fmap_conv(features.reshape(B * S, -1, hs, ws))
         dtype = fmap.dtype
         # Exact sampling positions: the map and all coordinates stay float32.
-        fmap32 = fmap.float()
+        fmap32 = fmap.flatten(0, 1).float()
 
         # Coordinates in pixels of the half-resolution map throughout.
         q0 = queries.float() / ratio

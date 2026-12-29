@@ -168,7 +168,8 @@ def track_queries(
     input). Queries are grouped by query frame; each group is tracked with its
     support points (`support.shared_lattice`) in one head call per clip, or
     in several when (queries + support) x frames exceeds `max_point_frames`
-    (None: never split). Returns `track` [T, N, 2] and `vis` / `conf` /
+    (None: never split); the head calls share one encoding of the clip.
+    Returns `track` [T, N, 2] and `vis` / `conf` /
     `motion` [T, N] (float32 tensors); frames a query was not tracked on are
     NaN for `track` and 0 otherwise.
     """
@@ -191,13 +192,20 @@ def track_queries(
             per_forward = _forward_len(model, len(frame_ids))
             parts = _query_parts(idx, query_xy, per_forward, support, height, width,
                                  max_point_frames)
+            # One head call per part: its queries, then its support points.
+            points, groups, start = [], [], 0
             for part in parts:
-                pts = query_xy[part][None]
-                extra = shared_lattice(pts[0], height, width) if support else pts.new_zeros(0, 2)
-                pred = model.track_clip(images, torch.cat([pts, extra[None]], 1))
-                k = part.shape[0]
+                pts = query_xy[part]
+                if support:
+                    pts = torch.cat([pts, shared_lattice(pts, height, width)])
+                points.append(pts)
+                index = torch.arange(start, start + pts.shape[0], device=device)
+                groups.append((index, part.shape[0]))
+                start += pts.shape[0]
+            pred = model.track_clip(images, torch.cat(points)[None], groups=groups)
+            for part, (index, keep) in zip(parts, groups):
                 for key in out:
-                    out[key][rows, part[None]] = pred[key][0, :, :k]
+                    out[key][rows, part[None]] = pred[key][0][:, index[:keep]]
     return out
 
 
